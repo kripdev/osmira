@@ -46,6 +46,19 @@ The status gains `pulled_paths` (per path: `state` = `ok`, `added`,
 never in the status or the logs. Without `pulled_paths` (a Core older than
 ADR 0027), nothing is ever changed in MediaMTX.
 
+## Published paths (ADR 0029)
+
+The test patterns of an `osmirabars` instance may publish to this server.
+The Core then asks for their paths too:
+
+```json
+"published_paths": [{"path": "bars1"}]
+```
+
+They are kept with the same rules as the pulled paths, with
+`source: publisher` (MediaMTX waits for a sender). The status reports them
+apart, in `published_paths` (same fields). Version 0.3.0 of the module.
+
 The Core sends the API address (default `http://127.0.0.1:9997`) and the
 credentials in the node configuration: nothing to set in `agent.toml`.
 

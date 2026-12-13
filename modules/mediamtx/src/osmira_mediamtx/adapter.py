@@ -5,7 +5,8 @@ MediaMTX machine reads the local API at each status and sends the answers to
 the Core, which turns them into SRT statistics (ADR 0010). The agent opens
 the connection, so the Core may be far (VPS) and the API may stay local.
 
-It also keeps the pulled paths the Core asks for (ADR 0027, `pulled.py`):
+It also keeps the pulled paths the Core asks for (ADR 0027, `pulled.py`),
+and the published paths of the test patterns (ADR 0029, source "publisher"):
 added through the API, added again when a restart or an edit of mediamtx.yml
 removed them. Any other path is never changed. stop() removes nothing: the
 video goes on while the agent is stopped or updated.
@@ -64,7 +65,7 @@ class MediaMtxAdapter:
         self._version = config.get("version")
         if old is not None:
             await old.aclose()
-        wanted = wanted_from_config(config.get("pulled_paths"))
+        wanted = wanted_from_config(config.get("pulled_paths"), config.get("published_paths"))
         if wanted != self._pulled.wanted:
             self._pulled.wanted = wanted
             if self._started:  # apply now, not at the next status
