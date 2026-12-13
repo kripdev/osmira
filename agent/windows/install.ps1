@@ -8,7 +8,7 @@
     needed), with uv installed (https://docs.astral.sh/uv/).
 
     Program: C:\Program Files\Osmira  (a Python of its own, the agent and the
-             module installed non-editable exactly from uv.lock, Shawl).
+             modules installed non-editable exactly from uv.lock, Shawl).
     Data:    C:\ProgramData\Osmira    (agent.toml, state\ with node_id, logs\):
              never touched by an update, kept by an uninstall.
 
@@ -21,6 +21,9 @@
 .EXAMPLE
     .\install.ps1 install -ImportFrom C:\Users\me\osmira\agent
     Takes agent.toml and state\ (the node keeps its id) of an agent started by hand.
+.EXAMPLE
+    .\install.ps1 install -CoreUrl http://10.7.1.211:8000 -Package osmira-mediamtx,osmirabars
+    Several modules on one node (ADR 0029), kept for the updates.
 .EXAMPLE
     .\install.ps1 update
 .EXAMPLE
@@ -40,8 +43,10 @@ param(
     [string] $Label,
     # Folder of an agent started by hand: its agent.toml and state\ are copied.
     [string] $ImportFrom,
-    # Python package of the module to install with the agent.
-    [string] $Package = "osmira-mediamtx",
+    # Python packages of the modules to install with the agent (a list, or one
+    # string with commas). Default: the ones of the last install, else
+    # osmira-mediamtx.
+    [string[]] $Package,
     # Shawl zip already downloaded (machine without internet).
     [string] $ShawlZip,
     # uv.exe (default: found in the PATH or in %USERPROFILE%\.local\bin).
@@ -66,6 +71,7 @@ $Venv = Join-Path $ProgramDir "venv"
 $Python = Join-Path $Venv "Scripts\python.exe"
 $Shawl = Join-Path $ProgramDir "shawl.exe"
 $Settings = Join-Path $DataDir "agent.toml"
+$PackageFile = Join-Path $ProgramDir "package.txt"
 $LogDir = Join-Path $DataDir "logs"
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 
@@ -106,6 +112,16 @@ function Find-Uv {
     throw "uv not found: install it (https://docs.astral.sh/uv/) or give -Uv"
 }
 
+# The modules given, else those of the last install (kept in $PackageFile).
+function Resolve-Packages {
+    $given = $Package
+    if (-not $given -and (Test-Path $PackageFile)) { $given = @([IO.File]::ReadAllText($PackageFile)) }
+    if (-not $given) { $given = @("osmira-mediamtx") }
+    $list = @($given | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if ($list.Count -eq 0) { throw "-Package: no module given" }
+    return ,$list
+}
+
 function Get-AgentService { Get-Service -Name $ServiceName -ErrorAction SilentlyContinue }
 
 function Stop-Agent {
@@ -141,14 +157,16 @@ function Install-Program {
         throw "Python $PythonVersion not found in $env:UV_PYTHON_INSTALL_DIR"
     }
 
-    Step "Agent and $Package (from uv.lock, not editable)"
+    $packages = Resolve-Packages
+    Step "Agent and $($packages -join ', ') (from uv.lock, not editable)"
     if (Test-Path $Venv) { Remove-Item -Recurse -Force $Venv }
     Run $uvExe @("venv", "--quiet", "--python", $base, $Venv)
     $requirements = Join-Path $env:TEMP "osmira-requirements.txt"
     Push-Location $Repo
     try {
-        Run $uvExe @("export", "--quiet", "--frozen", "--no-dev", "--no-editable",
-            "--package", $Package, "--output-file", $requirements)
+        $selection = @($packages | ForEach-Object { "--package"; $_ })
+        Run $uvExe (@("export", "--quiet", "--frozen", "--no-dev", "--no-editable") +
+            $selection + @("--output-file", $requirements))
         # --no-sources: the workspace would install the agent as editable,
         # pointing to this folder instead of a copy.
         Run $uvExe @("pip", "install", "--quiet", "--no-sources", "--python", $Python,
@@ -156,6 +174,7 @@ function Install-Program {
     }
     finally { Pop-Location; Remove-Item -Force $requirements -ErrorAction SilentlyContinue }
     Run $Python @("-c", "import osmira_agent")
+    Write-Utf8 $PackageFile ($packages -join ",")
 }
 
 function Install-Shawl {
@@ -241,6 +260,7 @@ function Show-Status {
     $service = Get-AgentService
     if (-not $service) { Write-Host "$ServiceName is not installed."; return }
     Write-Host "$ServiceName : $($service.Status)"
+    if (Test-Path $PackageFile) { Write-Host "Modules: $([IO.File]::ReadAllText($PackageFile))" }
     $status = Join-Path $DataDir "state\status.json"
     if (Test-Path $status) {
         $data = [IO.File]::ReadAllText($status) | ConvertFrom-Json

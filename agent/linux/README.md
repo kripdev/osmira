@@ -44,9 +44,11 @@ sudo agent/linux/install.sh install --import-from ~/osmira/agent
 player's `binary` set to the paths above). Later, `sudo nano
 /etc/osmira/agent.toml`, then `sudo systemctl restart osmira-agent`.
 
-Options: `--package osmira-mediamtx` on a MediaMTX machine (default
-`osmiracam`, kept for the updates); `--player <file>` gives a player
-already built; `--uv <file>` if uv is not found.
+Options: `--package` chooses the modules, separated by commas: default
+`osmiracam`, `osmira-mediamtx` on a MediaMTX machine, several on one node
+(`--package osmira-mediamtx,osmirabars`, ADR 0029); kept for the updates
+(`/opt/osmira/package`), give it again to change the list. `--player
+<file>` gives a player already built; `--uv <file>` if uv is not found.
 
 ## Use
 

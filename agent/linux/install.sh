@@ -5,7 +5,7 @@
 # Run as root (sudo), from an extracted copy of the repository (no git
 # needed), with uv installed (https://docs.astral.sh/uv/) and Debian's python3.
 #
-#   /opt/osmira/venv              agent and module, non-editable, exactly from uv.lock
+#   /opt/osmira/venv              agent and modules, non-editable, exactly from uv.lock
 #   /opt/osmira/bin               osmiracam-player (built here unless --player)
 #   /etc/osmira/agent.toml        settings (written at the first install only)
 #   /var/lib/osmira               node_id, stored configuration, instances (kept)
@@ -14,7 +14,8 @@
 # Examples:
 #   sudo agent/linux/install.sh install --core-url http://10.7.1.211:8000 --label "Pi control 1"
 #   sudo agent/linux/install.sh install --import-from ~/osmira/agent   # agent started by hand
-#   sudo agent/linux/install.sh update
+#   sudo agent/linux/install.sh install --package osmira-mediamtx,osmirabars --core-url http://10.7.1.211:8000
+#   sudo agent/linux/install.sh update                                  # same modules
 #   sudo agent/linux/install.sh status
 #   sudo agent/linux/install.sh uninstall                               # keeps /etc and /var/lib
 set -euo pipefail
@@ -36,7 +37,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 
 usage() {
-    sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -49,8 +50,9 @@ while [ $# -gt 0 ]; do
         --core-url) CORE_URL=$2; shift 2 ;;
         --label) LABEL=$2; shift 2 ;;
         --import-from) IMPORT_FROM=$2; shift 2 ;;
-        # Python package of the module installed with the agent: osmiracam
-        # (default), osmira-mediamtx on a Linux MediaMTX machine. Kept for update.
+        # Python packages of the modules installed with the agent, separated
+        # by commas: osmiracam (default), osmira-mediamtx on a Linux MediaMTX
+        # machine, several on one node (ADR 0029). Kept for update.
         --package) PACKAGE=$2; shift 2 ;;
         # A player already built (otherwise built here with make).
         --player) PLAYER_FROM=$2; shift 2 ;;
@@ -65,12 +67,24 @@ die() { echo "error: $*" >&2; exit 1; }
 
 installed() { [ -f "$UNIT" ]; }
 
-# The module chosen at install is kept for the updates.
+# The modules chosen at install are kept for the updates (one line, the
+# packages separated by commas).
 PACKAGE_FILE=$PROGRAM_DIR/package
 choose_package() {
     if [ -z "$PACKAGE" ]; then
         PACKAGE=$(cat "$PACKAGE_FILE" 2>/dev/null || echo osmiracam)
     fi
+    PACKAGE=$(echo "$PACKAGE" | tr -d ' ')
+    PACKAGES=()
+    IFS=, read -r -a PACKAGES <<<"$PACKAGE"
+    [ "${#PACKAGES[@]}" -gt 0 ] || die "--package: no module given"
+}
+
+# Whether OsmiraCam is one of the modules (player, udev rule).
+with_osmiracam() {
+    local package
+    for package in "${PACKAGES[@]}"; do [ "$package" = osmiracam ] && return 0; done
+    return 1
 }
 
 find_uv() {
@@ -90,11 +104,13 @@ check_no_hand_started_agent() {
     fi
 }
 
-# Agent and module copied into a virtual environment on Debian's python3,
+# Agent and modules copied into a virtual environment on Debian's python3,
 # exactly as uv.lock says.
 install_program() {
-    local uv requirements
+    local uv requirements package
+    local selection=()
     uv=$(find_uv)
+    for package in "${PACKAGES[@]}"; do selection+=(--package "$package"); done
     step "Agent and $PACKAGE (Debian's python3, from uv.lock, not editable)"
     mkdir -p "$PROGRAM_DIR" "$BIN_DIR"
     rm -rf "$VENV"
@@ -104,7 +120,7 @@ install_program() {
     (
         cd "$REPO"
         "$uv" export --quiet --frozen --no-dev --no-editable \
-            --package "$PACKAGE" --output-file "$requirements"
+            "${selection[@]}" --output-file "$requirements"
         # --no-sources: the workspace would install the agent as editable,
         # pointing to this folder instead of a copy.
         UV_LINK_MODE=copy "$uv" pip install --quiet --no-sources --python "$VENV/bin/python" \
@@ -116,7 +132,7 @@ install_program() {
 }
 
 install_player() {
-    [ "$PACKAGE" = osmiracam ] || return 0
+    with_osmiracam || return 0
     if [ -n "$PLAYER_FROM" ]; then
         step "Player from $PLAYER_FROM"
         install -m 755 "$PLAYER_FROM" "$PLAYER"
@@ -136,7 +152,7 @@ install_system_files() {
     install -D -m 644 "$HERE/osmira.sysusers" "$SYSUSERS"
     systemd-sysusers "$SYSUSERS"
     install -D -m 644 "$HERE/osmira-agent.service" "$UNIT"
-    if [ "$PACKAGE" = osmiracam ]; then
+    if with_osmiracam; then
         install -D -m 644 "$REPO/modules/osmiracam/udev/70-osmiracam-gamepad-leds.rules" "$UDEV_RULE"
         udevadm control --reload || true
         udevadm trigger --subsystem-match=leds || true
@@ -190,7 +206,7 @@ install_data() {
         [ -z "$CORE_URL" ] || set_toml "" core_url "$CORE_URL"
         [ -z "$LABEL" ] || set_toml "" label "$LABEL"
         set_toml "" state_dir "$STATE_DIR"
-        if [ "$PACKAGE" = osmiracam ]; then
+        if with_osmiracam; then
             set_toml osmiracam.player binary "$PLAYER"
         fi
     elif [ -n "$CORE_URL$LABEL$IMPORT_FROM" ]; then
