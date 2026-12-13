@@ -146,7 +146,8 @@ docs/                      vision, architecture, decisions/ (ADR), mesures/, roa
   testé. Jobs : `core`, `drivers`, `agent` (Linux et Windows), `osmiracam`,
   `mediamtx` (Linux et Windows), `player`, `windows-service` (agent installé
   en service Windows par `agent/windows/install.ps1`), `linux-service` (agent
-  installé en service systemd par `agent/linux/install.sh`). **Seul check obligatoire de
+  installé en service systemd par `agent/linux/install.sh`), `core-service`
+  (Core installé en service systemd par `core/linux/install.sh`, ADR 0028). **Seul check obligatoire de
   `main` : `ci-ok`** (échoue si un job lancé a échoué ; un job sauté compte
   comme réussi). Nouvelle partie ou nouveau job : l'ajouter au filtre de
   `changes` et aux `needs` de `ci-ok`.

@@ -189,9 +189,15 @@ Une PR par étape, système fonctionnel et CI verte après chacune.
 - [x] Essai au banc du service systemd sur panelTest (reprise de l'agent
   lancé à la main, arrêt propre, relance après plantage, reboot) :
   `mesures/2026-12-11-systemd-service.md`. Manette à essayer.
-- [ ] Paquet `.deb` (arm64, construit en CI) avec la même disposition.
+- [x] Core en service systemd (ADR 0028) : service `osmira-core`,
+  `/opt/osmira/core-venv`, `/etc/osmira/core.env`, `/var/lib/osmira-core`
+  (sauvegarde de la base à chaque mise à jour), `core/linux/install.sh`,
+  testé en CI (job `core-service`).
+- [ ] Core de dev passé en service (reprise de sa base, reboot).
+- [ ] Paquets `.deb` (agent arm64 et amd64, Core) avec la même disposition.
 - [ ] Mesurer l'UE150 sans stop (agent tué pendant un panoramique lent).
-- [ ] Déploiement : Docker pour le Core, CD.
+- [ ] Déploiement : Docker pour le Core (mêmes variables `core.env`, volume
+  `/var/lib/osmira-core`, ADR 0028), CD.
 - [x] Agent sous Windows : décision (ADR 0025) — service Windows par Shawl,
   métriques et infos machine par `psutil` (Windows seulement), journal en
   fichier, `status.json`.

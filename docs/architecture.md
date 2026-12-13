@@ -59,7 +59,8 @@ Adapter ── the module's language (local HTTP, file, API) ─► Module
   MediaMTX → instance) read in the MediaMTX API and kept 7 days (ADR 0010):
   by the Core itself ("direct"), or sent by the agent of the MediaMTX machine
   ("through an agent", module `mediamtx`) when the Core cannot reach it.
-- SQLite; Docker deployment later.
+- SQLite. Installed as the systemd service `osmira-core` (ADR 0028,
+  `core/linux/install.sh`), laid out for the future `.deb` and Docker image.
 
 ### osmira-agent (Python, generic) — `agent/`
 - One per node, the only program that talks to the Core; knows no module.

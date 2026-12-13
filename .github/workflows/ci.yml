@@ -32,6 +32,7 @@ jobs:
       player: ${{ steps.filter.outputs.player }}
       windows-service: ${{ steps.filter.outputs.windows-service }}
       linux-service: ${{ steps.filter.outputs.linux-service }}
+      core-service: ${{ steps.filter.outputs.core-service }}
     steps:
       # On a PR, GitHub checks out the merge commit of the PR into its base:
       # its first parent is the base, so HEAD^1..HEAD is what the PR changes.
@@ -61,8 +62,9 @@ jobs:
           player="^modules/osmiracam/player/|$ci"
           windows_service="$mediamtx"
           linux_service="$mediamtx"
+          core_service="^core/|^drivers/|$ci"
 
-          for part in core drivers agent osmiracam mediamtx player windows_service linux_service; do
+          for part in core drivers agent osmiracam mediamtx player windows_service linux_service core_service; do
             if [ "$files" = ALL ] || grep -qE "${!part}" <<<"$files"; then
               run=true
             else
@@ -242,9 +244,21 @@ jobs:
       - name: Install, stop, restart, update, uninstall
         run: sudo UV="$(command -v uv)" agent/linux/test-service.sh
 
+  # OsmiraCore installed as the systemd service osmira-core (ADR 0028).
+  core-service:
+    needs: changes
+    if: needs.changes.outputs.core-service == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install with an imported database, restart, update, uninstall
+        run: sudo UV="$(command -v uv)" core/linux/test-service.sh
+
   # The only required check of main.
   ci-ok:
-    needs: [changes, core, drivers, agent, osmiracam, mediamtx, player, windows-service, linux-service]
+    needs: [changes, core, drivers, agent, osmiracam, mediamtx, player, windows-service, linux-service, core-service]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
