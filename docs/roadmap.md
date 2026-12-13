@@ -176,7 +176,7 @@ Une PR par étape, système fonctionnel et CI verte après chacune.
 - [ ] Module de mires et signaux de test `osmirabars` (ADR 0029) :
   (1) installateurs à plusieurs modules par node [x] ; (2) module (FFmpeg,
   catalogue des encodeurs, statut par mire) [x] ; (3) chemins publiés dans
-  le module mediamtx ; (4) Core : bloc `generator`, page de l'instance ;
+  le module mediamtx [x] ; (4) Core : bloc `generator`, page de l'instance ;
   (5) banc sur le PC MediaMTX. Une instance sur un node génère des mires animées
   (image, heure, numéro d'image) et les envoie en SRT, en listener ou
   vers MediaMTX, comme des sources. Remplace les scripts PowerShell faits

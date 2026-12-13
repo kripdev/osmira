@@ -238,3 +238,71 @@ async def test_a_change_of_list_is_reported_at_once(context, mediamtx):
 
     assert "cam6" in mediamtx.config_paths
     assert len(reports) == 1
+
+
+# --- published paths (ADR 0029): source "publisher", same rules ------------------
+
+
+async def published_adapter(context, mediamtx, *paths: str, pulled=()) -> MediaMtxAdapter:
+    mtx = MediaMtxAdapter(context, {}, transport=httpx2.MockTransport(mediamtx.handler))
+    await mtx.apply_config(
+        {**config(*pulled), "published_paths": [{"path": path} for path in paths]}
+    )
+    await mtx.start()
+    return mtx
+
+
+async def test_a_published_path_waits_for_a_sender(context, mediamtx):
+    mtx = await published_adapter(context, mediamtx, "bars1", pulled=[("cam6", URL6)])
+
+    status = await mtx.status()
+
+    assert mediamtx.config_paths["bars1"] == {"name": "bars1", **conf("publisher")}
+    assert status["published_paths"]["bars1"]["state"] == "added"
+    assert list(status["pulled_paths"]) == ["cam6"]  # reported apart
+    assert "bars1" in status["configured_paths"]
+
+    mediamtx.reload_file()
+    again = await mtx.status()
+    await mtx.stop()
+
+    assert again["published_paths"]["bars1"]["state"] == "readded"
+    assert again["published_paths"]["bars1"]["readded"] == 1
+
+
+async def test_a_published_path_of_the_file_is_a_conflict(context, mediamtx):
+    """A path of mediamtx.yml with another source is never changed."""
+    mediamtx.file["program"]["source"] = "rtmp://somewhere"
+    mediamtx.reload_file()
+    mtx = await published_adapter(context, mediamtx, "program")
+
+    status = await mtx.status()
+    await mtx.stop()
+
+    assert status["published_paths"]["program"]["state"] == "conflict"
+    assert mediamtx.writes == []
+
+
+async def test_a_pattern_moved_from_pulled_to_published_is_replaced(context, mediamtx):
+    mtx = await started(context, mediamtx, ("bars1", URL7))
+    await mtx.status()
+    await mtx.apply_config({**config(), "published_paths": [{"path": "bars1"}]})
+
+    status = await mtx.status()
+    await mtx.stop()
+
+    assert ("POST", "/v3/config/paths/replace/bars1") in mediamtx.writes
+    assert mediamtx.config_paths["bars1"]["source"] == "publisher"
+    assert status["published_paths"]["bars1"]["state"] == "ok"
+
+
+async def test_a_published_path_no_longer_wanted_is_deleted(context, mediamtx):
+    mtx = await published_adapter(context, mediamtx, "bars1", "bars2")
+    await mtx.status()
+    await mtx.apply_config({**config(), "published_paths": [{"path": "bars2"}]})
+
+    await mtx.status()
+    await mtx.stop()
+
+    assert "bars1" not in mediamtx.config_paths
+    assert "bars2" in mediamtx.config_paths

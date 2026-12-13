@@ -1,8 +1,10 @@
-"""Pulled paths: the MediaMTX paths Osmira adds and keeps (ADR 0027).
+"""Pulled and published paths: the MediaMTX paths Osmira adds and keeps
+(ADR 0027, ADR 0029).
 
 MediaMTX keeps the paths added through its API in memory only: a restart, or
 any edit of mediamtx.yml, removes them. The Core gives the list it wants
-(`pulled_paths` in the instance configuration); at each status the agent
+(`pulled_paths`, and `published_paths` for the test patterns of osmirabars
+that publish to this server, ADR 0029); at each status the agent
 compares it with the paths configured in MediaMTX and with what it applied
 itself last (kept in a file of the instance folder), then adds, replaces or
 deletes. It never changes a path it did not add, and never uses `patch`.
@@ -25,6 +27,8 @@ log = logging.getLogger(__name__)
 
 # What MediaMTX may pull from (ADR 0027).
 SCHEMES = frozenset({"srt", "rtsp", "rtsps", "rtmp", "rtmps", "udp"})
+# The source of a published path: MediaMTX waits for a sender (ADR 0029).
+PUBLISHER = "publisher"
 STATE_FILE = "pulled_paths.json"
 
 State = Literal["ok", "added", "readded", "conflict", "error"]
@@ -34,7 +38,7 @@ State = Literal["ok", "added", "readded", "conflict", "error"]
 class Applied:
     """A path this agent added (or replaced) in MediaMTX, as it set it."""
 
-    url: str
+    url: str  # its source: a URL to pull, or "publisher"
     readded: int = 0
     last_readded: str | None = None
 
@@ -59,10 +63,18 @@ class Plan:
     forget: list[str] = field(default_factory=list)  # applied paths left alone
 
 
-def wanted_from_config(raw: Any) -> dict[str, str]:  # noqa: ANN401  (JSON)
-    """`pulled_paths` of the configuration: [{"path": ..., "url": ...}]."""
+def wanted_from_config(
+    pulled: Any,  # noqa: ANN401  (JSON)
+    published: Any = None,  # noqa: ANN401
+) -> dict[str, str]:
+    """The source wanted for each path: `pulled_paths` [{"path", "url"}] pull a
+    URL, `published_paths` [{"path"}] wait for a sender. The Core never asks
+    one path both ways; if it did, the pulled one wins."""
     wanted: dict[str, str] = {}
-    for item in raw or []:
+    for item in published or []:
+        if isinstance(item, dict) and item.get("path"):
+            wanted[str(item["path"])] = PUBLISHER
+    for item in pulled or []:
         if isinstance(item, dict) and item.get("path") and isinstance(item.get("url"), str):
             wanted[str(item["path"])] = item["url"]
     return wanted
@@ -78,7 +90,7 @@ def _same(conf: dict[str, Any], url: str) -> bool:
 
 
 def _supported(url: str) -> bool:
-    return urlsplit(url).scheme.lower() in SCHEMES
+    return url == PUBLISHER or urlsplit(url).scheme.lower() in SCHEMES
 
 
 def decide(
@@ -186,16 +198,18 @@ class PulledPaths:
         return self._report(plan.states, sorted(names))
 
     def _report(self, states: dict[str, PathState], names: list[str] | None) -> dict[str, Any]:
-        paths = {}
+        pulled: dict[str, Any] = {}
+        published: dict[str, Any] = {}
         for path, st in states.items():
             mine = self._applied.get(path)
-            paths[path] = {
+            target = published if self.wanted.get(path) == PUBLISHER else pulled
+            target[path] = {
                 "state": st.state,
                 "error": st.error,
                 "readded": mine.readded if mine else 0,
                 "last_readded": mine.last_readded if mine else None,
             }
-        return {"pulled_paths": paths, "configured_paths": names}
+        return {"pulled_paths": pulled, "published_paths": published, "configured_paths": names}
 
 
 def _counters(previous: Applied | None) -> tuple[int, str | None]:
