@@ -43,6 +43,7 @@ interface for an OsmiraCam instance, never as an entity in code or docs.
 | **Right** | Per instance and source: `view`, `decode`, `control`. | droit |
 | **Pulled source** | A source read through a media server whose path Osmira adds and keeps in MediaMTX (`media.pull_url`, ADR 0027). A path written in `mediamtx.yml` may pull a sender too: a source reading it is not a pulled source. | source tirée |
 | **Test pattern** | A picture made by an `osmirabars` instance (moving pattern or bars, with text, flash, beep), one FFmpeg each (ADR 0029). Each one is a **generated source** in the Core (`generator` block). | mire |
+| **Generated source** | A source made in the system rather than received from a sender: its `generator` block names the `osmirabars` instance that makes it (ADR 0029). Its media block says where it goes (published to a media server, or an SRT listener). | source générée |
 | **Input profile** | Mapping of an input device (dead zone, curve, inversion, buttons) to generic actions, made for one input driver (ADR 0015, 0016). Settings of the user, not a driver. | profil d'entrée |
 | **Catalog** | What a node announces it can run: adapters, and per adapter its drivers, input types, engines. | catalogue |
 | **Tally** | Per source: `off`, `pvw` (green), `pgm` (red). | tally |

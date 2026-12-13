@@ -1,6 +1,6 @@
 """API request and response bodies (Pydantic). See docs/api.md."""
 
-from typing import Annotated, Any, Literal, Self
+from typing import Annotated, Any, Literal, Self, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -60,11 +60,10 @@ class Media(StrictModel):
                 raise ValueError("a stream_id (the path to pull into) is required with pull_url")
         elif self.pull_url:
             raise ValueError("pull_url: only for path 'media_server'")
-        elif not self.srt_url:
-            if not self.port:
-                raise ValueError("a port (or an SRT URL) is required for path 'direct'")
-            if self.mode == "caller" and not self.host:
-                raise ValueError("a host (or an SRT URL) is required in caller mode")
+        elif not self.srt_url and not self.port:
+            raise ValueError("a port (or an SRT URL) is required for path 'direct'")
+        # A direct caller without host or SRT URL: refused by SourceUpdate,
+        # unless the source is generated (the host comes from its instance).
         return self
 
 
@@ -130,10 +129,85 @@ class ControlOut(ControlBase):
     password_set: bool
 
 
+EvenSize = Annotated[int, Field(multiple_of=2)]
+
+
+class PatternSettings(StrictModel):
+    """The picture and the encoding of a test pattern (ADR 0029)."""
+
+    background: Literal["moving", "bars"] = "moving"
+    # Label, time of day and frame number on the picture.
+    text: bool = True
+    # White square on the first two frames of each second (latency).
+    flash: bool = False
+    # 1 kHz on the same frames.
+    beep: bool = False
+    codec: Literal["hevc", "h264"] = "hevc"
+    # "auto" or an encoder the node's catalog lists for this codec.
+    encoder: Annotated[str, Field(pattern=r"^[a-z0-9_]{1,32}$")] = "auto"
+    width: Annotated[EvenSize, Field(ge=64, le=7680)] = 1920
+    height: Annotated[EvenSize, Field(ge=64, le=4320)] = 1080
+    fps: Annotated[int, Field(ge=1, le=120)] = 50
+    bitrate_kbps: Annotated[int, Field(ge=100, le=200_000)] = 8000
+
+
+class Generator(PatternSettings):
+    """How an osmirabars instance makes the source: a test pattern (ADR 0029).
+
+    Where it goes comes from the media block: path "media_server", published
+    to that server into the path stream_id; path "direct", an SRT listener on
+    media.port of the instance's node (the readers call the instance's host).
+    """
+
+    instance_id: Identifier
+
+
+class PatternState(StrictModel):
+    """What the osmirabars instance last reported of a pattern."""
+
+    # starting, listening (waiting for its reader), running, failed, stopped.
+    state: str
+    encoder: str | None = None
+    fps: float | None = None
+    starts: int = 0
+    last_error: str | None = None
+    # Age of the report; None: the instance's node is offline.
+    seconds_since: float | None = None
+
+
+class GeneratorOut(Generator):
+    # None: nothing reported (instance disabled, node never seen...).
+    runtime: PatternState | None = None
+
+
 class SourceUpdate(StrictModel):
     label: Annotated[str, Field(min_length=1, max_length=64)]
     media: Media
     control: ControlIn = Field(default_factory=ControlIn)
+    # A test pattern made by an osmirabars instance (ADR 0029). On update of a
+    # generated source it must be sent: null makes it a plain source again.
+    generator: Generator | None = None
+
+    @model_validator(mode="after")
+    def check_generator(self) -> Self:
+        media = self.media
+        if self.generator is None:
+            if media.path == "direct" and not media.srt_url:
+                if media.mode == "caller" and not media.host:
+                    raise ValueError("media: a host (or an SRT URL) is required in caller mode")
+            return self
+        if media.pull_url or media.srt_url:
+            raise ValueError("generator: a generated source has no pull_url nor srt_url")
+        if media.path == "direct" and (media.mode != "caller" or media.host):
+            raise ValueError(
+                "generator: a direct pattern listens on media.port; give no host (the "
+                "instance's) and mode caller (the readers call it)"
+            )
+        if media.path == "media_server" and not media.stream_id:
+            raise ValueError("generator: a published pattern needs media.stream_id")
+        if self.control.driver != "none":
+            raise ValueError("generator: a test pattern cannot be driven (control.driver none)")
+        return self
 
 
 class SourceCreate(SourceUpdate):
@@ -152,6 +226,8 @@ class SourceOut(StrictModel):
     server_stream: ServerStream | None = None
     # Declared values that differ from what is received.
     warnings: list[str] = Field(default_factory=list)
+    # A test pattern (ADR 0029), with what its instance reports.
+    generator: GeneratorOut | None = None
 
 
 class NodeUpdate(StrictModel):
@@ -190,7 +266,15 @@ class NodeOut(NodeUpdate):
 
 
 # Modules an instance may run (ADR 0019); more come with their adapters.
-Module = Literal["osmiracam", "mediamtx"]
+Module = Literal["osmiracam", "mediamtx", "osmirabars"]
+
+
+class OsmirabarsSettings(StrictModel):
+    """Settings of an osmirabars instance (test patterns, ADR 0029)."""
+
+    # IP or name the nodes reach this instance's node at: the readers of its
+    # direct (listener) patterns call it. Not needed for published patterns.
+    host: Annotated[str, Field(pattern=r"^[A-Za-z0-9.\-\[\]:]{1,253}$")] | None = None
 
 
 class MediaMtxSettings(StrictModel):
@@ -222,12 +306,20 @@ class InstanceUpdate(StrictModel):
     outputs: Annotated[int, Field(ge=0)] | None = None
     # A disabled instance is not sent to its node (nor read by the Core).
     enabled: bool = True
-    # Settings of the module: none for osmiracam, MediaMtxSettings for mediamtx.
+    # Settings of the module: none for osmiracam, MediaMtxSettings for
+    # mediamtx, OsmirabarsSettings for osmirabars.
     settings: dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def check_module(self) -> Self:
-        if self.module == "osmiracam":
+        if self.module == "osmirabars":
+            if self.node_id is None:
+                raise ValueError("an osmirabars instance needs a node")
+            if self.outputs:
+                raise ValueError("outputs: an osmirabars instance has none")
+            self.outputs = 0
+            self.settings = _checked(OsmirabarsSettings, self.settings).model_dump()
+        elif self.module == "osmiracam":
             if self.node_id is None:
                 raise ValueError("an osmiracam instance needs a node")
             if self.outputs is None:
@@ -240,15 +332,7 @@ class InstanceUpdate(StrictModel):
             if self.outputs:
                 raise ValueError("outputs: a mediamtx instance has none")
             self.outputs = 0
-            try:
-                checked = MediaMtxSettings.model_validate(self.settings)
-            except ValidationError as exc:
-                raise ValueError(
-                    "; ".join(
-                        f"settings {'.'.join(str(x) for x in e['loc'])}: {e['msg']}"
-                        for e in exc.errors()
-                    )
-                ) from exc
+            checked = _checked(MediaMtxSettings, self.settings)
             if self.node_id is None and not checked.api_url:
                 raise ValueError("settings api_url: required when the Core reads MediaMTX itself")
             if self.node_id is not None and not checked.srt_address:
@@ -258,6 +342,21 @@ class InstanceUpdate(StrictModel):
                 )
             self.settings = checked.model_dump()
         return self
+
+
+SettingsModel = TypeVar("SettingsModel", bound=BaseModel)
+
+
+def _checked(model: type[SettingsModel], settings: dict[str, Any]) -> SettingsModel:
+    """The settings of a module, errors named "settings <field>: ..."."""
+    try:
+        return model.model_validate(settings)
+    except ValidationError as exc:
+        raise ValueError(
+            "; ".join(
+                f"settings {'.'.join(str(x) for x in e['loc'])}: {e['msg']}" for e in exc.errors()
+            )
+        ) from exc
 
 
 class InstanceCreate(InstanceUpdate):
@@ -626,6 +725,9 @@ class Catalog(LenientModel):
     drivers: list[DriverInfo] = Field(default_factory=list)
     inputs: list[InputInfo] = Field(default_factory=list)
     gamepads: list[GamepadInfo] = Field(default_factory=list)
+    # osmirabars (ADR 0029): {"ffmpeg": version, "error": ..., "encoders":
+    # {"hevc": [...], "h264": [...]}}, the encoders that work on the node.
+    osmirabars: dict[str, Any] | None = None
 
 
 class InstanceRuntime(LenientModel):
@@ -646,6 +748,12 @@ class InstanceRuntime(LenientModel):
     # paths configured in MediaMTX (None: MediaMTX unreachable).
     pulled_paths: dict[str, dict[str, Any]] | None = None
     configured_paths: list[str] | None = None
+    # A mediamtx instance (module 0.3+, ADR 0029): the published paths, same shape.
+    published_paths: dict[str, dict[str, Any]] | None = None
+    # An osmirabars instance (ADR 0029): {source id: {state, encoder, fps,
+    # frames, starts, last_error}} and the FFmpeg version.
+    patterns: dict[str, dict[str, Any]] | None = None
+    ffmpeg: str | None = None
 
 
 class InstanceReport(LenientModel):
@@ -746,9 +854,15 @@ class PulledPathConfig(StrictModel):
     url: str
 
 
+class PublishedPathConfig(StrictModel):
+    """A path the agent adds and keeps in MediaMTX for a test pattern (ADR 0029)."""
+
+    path: str
+
+
 class MediaMtxConfig(StrictModel):
     """What the agent needs to read a MediaMTX server (credentials included),
-    and the pulled paths it keeps there."""
+    and the pulled and published paths it keeps there."""
 
     instance: ConfigInstanceHeader
     version: str
@@ -756,13 +870,40 @@ class MediaMtxConfig(StrictModel):
     api_username: str | None
     api_password: str | None
     pulled_paths: list[PulledPathConfig] = Field(default_factory=list)
+    published_paths: list[PublishedPathConfig] = Field(default_factory=list)
+
+
+class PatternOutputConfig(StrictModel):
+    """Where a pattern goes: published to a media server, or an SRT listener."""
+
+    mode: Literal["publish", "listener"]
+    port: int
+    host: str | None = None  # publish: the media server's SRT host
+    stream_id: str | None = None  # publish: its path
+    latency_ms: int
+
+
+class PatternConfig(PatternSettings):
+    """One test pattern as the osmirabars instance makes it (its source's id)."""
+
+    id: str
+    label: str
+    output: PatternOutputConfig
+
+
+class OsmirabarsConfig(StrictModel):
+    """The test patterns of an osmirabars instance (ADR 0029)."""
+
+    instance: ConfigInstanceHeader
+    version: str
+    patterns: list[PatternConfig]
 
 
 class NodeConfigInstance(StrictModel):
     id: str
     module: str
     version: str  # the instance configuration's version
-    config: InstanceConfig | MediaMtxConfig
+    config: InstanceConfig | MediaMtxConfig | OsmirabarsConfig
 
 
 class ConfigNodeHeader(StrictModel):

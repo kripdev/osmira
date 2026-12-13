@@ -111,6 +111,8 @@ class ServerState:
     # reported, or MediaMTX unreachable for configured).
     pulled: dict[str, dict[str, Any]] | None = None
     configured: list[str] | None = None
+    # Published paths of test patterns (module mediamtx 0.3+, ADR 0029).
+    published: dict[str, dict[str, Any]] | None = None
 
     def public(self, server: MediaMtxServer, now: float | None = None) -> MediaMtxState:
         now = time.time() if now is None else now
@@ -463,7 +465,10 @@ async def exposed_media(
 def pulled_states(pulled: "Iterable[PulledPath]", state: ServerState | None) -> list[PulledPathOut]:
     """The pulled paths with what the agent last reported of each one:
     "pending" until it does (or an agent whose module predates ADR 0027)."""
-    reported = (state.pulled if state is not None else None) or {}
+    reported = {
+        **((state.published if state is not None else None) or {}),
+        **((state.pulled if state is not None else None) or {}),
+    }
     out = []
     for p in pulled:
         seen = reported.get(p.path) or {}

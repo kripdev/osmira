@@ -19,6 +19,7 @@ from osmiracore.schemas import (
     InstanceReport,
     NodeStatusIn,
     NodeStatusOut,
+    PatternState,
     PlayerOutput,
     PlayerSrt,
     ReceivedMedia,
@@ -79,8 +80,9 @@ def _ingest_mediamtx(
         ):
             collector.ingest_report(session, mediamtx.server_of(instance), raw, ts)
             state = collector.states.get(instance.id)
-            if state is not None:  # pulled paths (ADR 0027): kept as reported
+            if state is not None:  # pulled and published paths (ADR 0027, 0029)
                 state.pulled = report.status.pulled_paths
+                state.published = report.status.published_paths
                 state.configured = report.status.configured_paths
         report.status.mediamtx = {
             "reachable": raw.get("reachable"),
@@ -263,6 +265,30 @@ def decoded_sources(
         for instance_id, report in instance_reports(session, timeout_s, now).items()
         if report.status.player.running
     }
+
+
+def pattern_states(
+    session: Session, timeout_s: float, now: float | None = None
+) -> dict[str, PatternState]:
+    """Per generated source, what its osmirabars instance last reported (ADR
+    0029); only from online nodes: an offline one says nothing now."""
+    now = time.time() if now is None else now
+    found: dict[str, PatternState] = {}
+    for row, data in _online_reports(session, timeout_s, now):
+        since = round(max(0.0, now - row.received_at), 1)
+        for report in data.instances:
+            for source_id, info in (report.status.patterns or {}).items():
+                if not isinstance(info, dict):
+                    continue
+                found[source_id] = PatternState(
+                    state=str(info.get("state") or "unknown"),
+                    encoder=info.get("encoder"),
+                    fps=_float(info.get("fps")),
+                    starts=int(info.get("starts") or 0),
+                    last_error=info.get("last_error"),
+                    seconds_since=since,
+                )
+    return found
 
 
 def received_media(

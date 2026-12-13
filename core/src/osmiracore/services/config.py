@@ -20,11 +20,15 @@ from osmiracore.schemas import (
     MediaMtxConfig,
     NodeConfig,
     NodeConfigInstance,
+    OsmirabarsConfig,
+    PatternConfig,
+    PatternOutputConfig,
     ProfileData,
+    PublishedPathConfig,
     PulledPathConfig,
     RightLevels,
 )
-from osmiracore.services import input_profiles, instances, mediamtx, nodes, sources
+from osmiracore.services import input_profiles, instances, mediamtx, nodes, osmirabars, sources
 
 
 def build_node_config(session: Session, node_id: str) -> NodeConfig:
@@ -48,11 +52,47 @@ def build_node_config(session: Session, node_id: str) -> NodeConfig:
     return NodeConfig(node=header, version=fingerprint(content), instances=items)
 
 
-def build_module_config(session: Session, instance_id: str) -> InstanceConfig | MediaMtxConfig:
+def build_module_config(
+    session: Session, instance_id: str
+) -> InstanceConfig | MediaMtxConfig | OsmirabarsConfig:
     """The configuration of an instance, in the shape of its module."""
-    if instances.get_instance(session, instance_id).module == mediamtx.MODULE:
+    module = instances.get_instance(session, instance_id).module
+    if module == mediamtx.MODULE:
         return build_mediamtx_config(session, instance_id)
+    if module == osmirabars.MODULE:
+        return build_osmirabars_config(session, instance_id)
     return build_instance_config(session, instance_id)
+
+
+def build_osmirabars_config(session: Session, instance_id: str) -> OsmirabarsConfig:
+    """The test patterns of an osmirabars instance (ADR 0029), each one with
+    where it goes: the media server's SRT address and path, or its port."""
+    instance = osmirabars.get_generator_instance(session, instance_id)
+    header = ConfigInstanceHeader(id=instance.id, label=instance.label, outputs=0)
+    patterns = [_pattern(source) for source in osmirabars.generated_sources(session, instance_id)]
+    content = {"instance": header.model_dump(), "patterns": [p.model_dump() for p in patterns]}
+    return OsmirabarsConfig(instance=header, version=fingerprint(content), patterns=patterns)
+
+
+def _pattern(source: Source) -> PatternConfig:
+    assert source.generator is not None
+    if source.media_path == "media_server":
+        address = sources.srt_address_of(source.media_instance) or ""
+        host, _, port = address.rpartition(":")
+        output = PatternOutputConfig(
+            mode="publish",
+            host=host.strip("[]") or None,
+            port=int(port) if port.isdigit() else 8890,
+            stream_id=source.media_stream_id,
+            latency_ms=source.media_latency_ms,
+        )
+    else:
+        output = PatternOutputConfig(
+            mode="listener", port=source.direct_port or 0, latency_ms=source.media_latency_ms
+        )
+    return PatternConfig(
+        id=source.id, label=source.label, output=output, **source.generator.settings
+    )
 
 
 def build_mediamtx_config(session: Session, instance_id: str) -> MediaMtxConfig:
@@ -63,6 +103,9 @@ def build_mediamtx_config(session: Session, instance_id: str) -> MediaMtxConfig:
     pulled = [
         PulledPathConfig(path=p.path, url=p.url) for p in sources.pulled_paths(session, server.id)
     ]
+    published = [
+        PublishedPathConfig(path=p.path) for p in sources.published_paths(session, server.id)
+    ]
     content = {
         "instance": header.model_dump(),
         "api_url": server.api_url,
@@ -70,6 +113,8 @@ def build_mediamtx_config(session: Session, instance_id: str) -> MediaMtxConfig:
         "api_password": server.api_password,
         "pulled_paths": [p.model_dump() for p in pulled],
     }
+    if published:  # absent when empty: the versions of existing configurations stay
+        content["published_paths"] = [p.model_dump() for p in published]
     return MediaMtxConfig(
         instance=header,
         version=fingerprint(content),
@@ -77,6 +122,7 @@ def build_mediamtx_config(session: Session, instance_id: str) -> MediaMtxConfig:
         api_username=server.api_username,
         api_password=server.api_password,
         pulled_paths=pulled,
+        published_paths=published,
     )
 
 

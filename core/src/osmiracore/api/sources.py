@@ -17,8 +17,9 @@ def list_sources(
     """`received`: format an online instance currently receives; `server_stream`: the
     stream as a media server sees it; `warnings`: declared values that differ."""
     received = heartbeat.received_media(session, settings.online_timeout_s)
+    patterns = heartbeat.pattern_states(session, settings.online_timeout_s)
     return [
-        sources.to_out(c, received.get(c.id), collector.server_stream(c))
+        sources.to_out(c, received.get(c.id), collector.server_stream(c), patterns.get(c.id))
         for c in sources.list_sources(session)
     ]
 
@@ -29,7 +30,12 @@ def create_source(
 ) -> SourceOut:
     """`media.pull_url`: a pulled source (ADR 0027), refused when its media
     server is read directly, when its path is in the MediaMTX configuration
-    (last report of the agent) or already pulled from another URL (409)."""
+    (last report of the agent) or already pulled from another URL (409).
+
+    `generator`: a test pattern made by an osmirabars instance (ADR 0029),
+    published to the media server of `media` or listening on `media.port`;
+    refused (409) when its encoder does not work on the node, its port is
+    taken on the node, or its path is already kept by Osmira."""
     source = sources.create_source(session, data, collector.configured_paths)
     bus.sync(session)
     return sources.to_out(source)
@@ -40,8 +46,11 @@ def get_source(
     source_id: str, session: SessionDep, settings: SettingsDep, collector: CollectorDep
 ) -> SourceOut:
     received = heartbeat.received_media(session, settings.online_timeout_s)
+    patterns = heartbeat.pattern_states(session, settings.online_timeout_s)
     source = sources.get_source(session, source_id)
-    return sources.to_out(source, received.get(source_id), collector.server_stream(source))
+    return sources.to_out(
+        source, received.get(source_id), collector.server_stream(source), patterns.get(source_id)
+    )
 
 
 @router.put("/{source_id}")
@@ -49,7 +58,8 @@ def update_source(
     source_id: str, data: SourceUpdate, session: SessionDep, bus: BusDep, collector: CollectorDep
 ) -> SourceOut:
     """Full replacement: a pulled source without `media.pull_url` stops being
-    pulled, and the agent removes its path from MediaMTX."""
+    pulled, and the agent removes its path from MediaMTX. A generated source
+    needs its `generator` (null: a plain source again), else 409."""
     source = sources.update_source(session, source_id, data, collector.configured_paths)
     bus.sync(session)
     return sources.to_out(source)

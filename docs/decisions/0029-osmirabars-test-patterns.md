@@ -123,6 +123,25 @@ Sources, usable by every node. Windows first (the MediaMTX PC), Linux later.
 - **The address of a direct listener taken from the agent's connection**
   as the Core sees it: wrong behind NAT, a VPN or with a remote Core.
 
+## Update — 2026-12-13 (step 4a, the Core)
+- The `generator` block is stored in a table of its own,
+  `source_generators` (as `node_limits`): no migrations yet (ADR 0008), an
+  existing database just gains the table.
+- The transport is read in the source's **media block**, not repeated in
+  the generator: `media_server` + `stream_id` = published there; `direct` +
+  `port` = listener, the Core sets `host` from the instance and `mode`
+  caller for the readers. `media.codec` follows `generator.codec`, so the
+  readers count an H.264 pattern against their H.264 decoder (ADR 0020).
+- A `PUT` of a generated source without `generator` is refused: the source
+  form of today (before step 4b) cannot turn a pattern into a plain source
+  by mistake; `generator: null` does it on purpose.
+- Published paths are shown with the pulled ones on the media server's
+  page (origin Osmira, `url` "publisher"); one sender per path; a pulled
+  source cannot take a published path, nor the reverse.
+- The configuration of a media server without patterns keeps its version
+  (`published_paths` left out of the fingerprint while empty): deploying
+  this Core sends no change to the agents of today.
+
 ## Consequences
 - The Core knows a third module; the glossary gets **generated source** and
   **test pattern**; the data model gets the `generator` block; the

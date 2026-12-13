@@ -55,6 +55,35 @@ of the agent), or when another source pulls the same path from another URL
 (the same URL is fine: one path, read by both). A `PUT` without `pull_url`
 stops the pull: the agent removes the path.
 
+**Generated source** (test pattern, ADR 0029): a `generator` block makes the
+source a pattern of an `osmirabars` instance: `instance_id`, `background`
+(`moving` | `bars`), `text`, `flash`, `beep`, `codec` (`hevc` | `h264`, also
+set as `media.codec`), `encoder` (`auto` or one the node's catalog lists for
+that codec, else `409`), `width`, `height` (even), `fps`, `bitrate_kbps`.
+Where it goes comes from `media`:
+- `path` = `media_server`, `stream_id`: **published** to that server; the
+  agent of its machine adds and keeps the path (`source: publisher`). Refused
+  (`409`) like a pulled source (server read directly, path of the MediaMTX
+  configuration) and when another source of Osmira keeps that path (one
+  sender per path);
+- `path` = `direct`, `port`, no `host`, `mode` `caller`: an SRT **listener**
+  on that port of the instance's node; the readers call the instance's
+  `settings.host` (required, else `409`); a port once per node.
+
+No `pull_url`, `srt_url` nor control driver (`422`). Reading adds
+`generator.runtime`: what the instance last reported (`state`, `encoder`,
+`fps`, `starts`, `last_error`, `seconds_since`), `null` while its node is
+offline. A `PUT` of a generated source must send `generator` (`null` makes it
+a plain source again), else `409`. An `osmirabars` instance is deleted only
+without patterns.
+
+```
+curl -X POST localhost:8000/api/sources -H 'Content-Type: application/json' -d '{
+  "label": "BARS 1",
+  "media": {"path": "media_server", "media_instance_id": "mtx", "stream_id": "bars1"},
+  "generator": {"instance_id": "ins-bars22", "flash": true}}'
+```
+
 ```
 curl -X POST localhost:8000/api/sources -H 'Content-Type: application/json' -d '{
   "id": "cam1", "label": "CAM 1",
@@ -193,7 +222,25 @@ path.
  "config": {"instance": {"id": "mtx", "label": "MediaMTX régie", "outputs": 0},
             "version": "sha256:40fb…", "api_url": "http://127.0.0.1:9997",
             "api_username": null, "api_password": null,
-            "pulled_paths": [{"path": "cam6", "url": "srt://192.168.105.56:2020"}]}}
+            "pulled_paths": [{"path": "cam6", "url": "srt://192.168.105.56:2020"}],
+            "published_paths": [{"path": "bars1"}]}}
+```
+
+`published_paths` (ADR 0029): the paths of the test patterns published to
+this server; left out of the version while empty. An instance of module
+`osmirabars` gets its patterns, each with its source's id and label, its
+picture and encoding, and where it goes:
+
+```json
+{"id": "ins-bars22", "module": "osmirabars", "version": "sha256:…",
+ "config": {"instance": {"id": "ins-bars22", "label": "Bars", "outputs": 0},
+            "version": "sha256:…",
+            "patterns": [{"id": "src-k7m2q9", "label": "BARS 1", "background": "moving",
+                          "text": true, "flash": true, "beep": false, "codec": "hevc",
+                          "encoder": "auto", "width": 1920, "height": 1080, "fps": 50,
+                          "bitrate_kbps": 8000,
+                          "output": {"mode": "publish", "host": "192.168.104.253",
+                                     "port": 8890, "stream_id": "bars1", "latency_ms": 20}}]}}
 ```
 
 - Only **enabled** instances are listed.
@@ -487,7 +534,11 @@ curl -X POST localhost:8000/api/instances -H 'Content-Type: application/json' \
   (count) in the stored status. From module 0.2 (ADR 0027) it also reports
   `status.pulled_paths` (`{path: {state, error, readded, last_readded}}`)
   and `status.configured_paths` (names of the configured paths, `null` when
-  MediaMTX is unreachable).
+  MediaMTX is unreachable); from 0.3 (ADR 0029), `status.published_paths`
+  (same shape). An `osmirabars` instance reports `status.ffmpeg` and
+  `status.patterns` (`{source id: {state, encoder, fps, frames, starts,
+  last_error}}`); its node's catalog has `osmirabars` (`ffmpeg`, `error`,
+  `encoders` per codec).
 - `GET /api/srt/links`: links seen in the last 15 seconds.
 
 | Field | Meaning |

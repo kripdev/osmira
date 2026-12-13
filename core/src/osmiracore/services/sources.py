@@ -10,15 +10,17 @@ from osmiracore import ids
 from osmiracore.models import Instance, Right, Selection, Source
 from osmiracore.schemas import (
     ControlOut,
+    GeneratorOut,
     Media,
     MediaOut,
+    PatternState,
     ReceivedMedia,
     ServerStream,
     SourceCreate,
     SourceOut,
     SourceUpdate,
 )
-from osmiracore.services import catalog, labels
+from osmiracore.services import catalog, labels, osmirabars
 from osmiracore.services.errors import ConflictError, NotFoundError
 
 # Names of the paths configured on a media server, from the last report of
@@ -31,12 +33,16 @@ def _unknown(_server_id: str) -> list[str] | None:
 
 
 def to_out(
-    source: Source, received: ReceivedMedia | None = None, server_stream: ServerStream | None = None
+    source: Source,
+    received: ReceivedMedia | None = None,
+    server_stream: ServerStream | None = None,
+    pattern: PatternState | None = None,
 ) -> SourceOut:
     """Public view of a source: the password is never returned.
 
     `received`: what an online instance currently receives (see services.status).
     `server_stream`: the stream as a media server sees it (see services.srt).
+    `pattern`: what its osmirabars instance reports, for a generated source.
     """
     media = MediaOut(
         path=source.media_path,  # validated on write
@@ -68,6 +74,15 @@ def to_out(
             options=source.control_options,
             password_set=bool(source.control_password),
         ),
+        generator=generator_out(source, pattern),
+    )
+
+
+def generator_out(source: Source, pattern: PatternState | None = None) -> GeneratorOut | None:
+    if source.generator is None:
+        return None
+    return GeneratorOut(
+        instance_id=source.generator.instance_id, **source.generator.settings, runtime=pattern
     )
 
 
@@ -108,6 +123,12 @@ def update_source(
     session: Session, source_id: str, data: SourceUpdate, configured: ConfiguredPaths = _unknown
 ) -> Source:
     source = get_source(session, source_id)
+    if source.generator is not None and "generator" not in data.model_fields_set:
+        raise ConflictError(
+            f"source {labels.named(source)} is a test pattern of "
+            f"{labels.named(source.generator.instance)}: send its generator (null makes it "
+            "a plain source); edit it from its instance's page"
+        )
     labels.check_free(session, Source, data.label, "source", source_id)
     _apply(session, source, data, configured)
     session.commit()
@@ -168,11 +189,36 @@ class PulledPath:
     sources: list[str] = field(default_factory=list)
 
 
+# The source of a published path in MediaMTX (ADR 0029): it waits for a sender.
+PUBLISHER = "publisher"
+
+
+def published_paths(session: Session, server_id: str) -> list[PulledPath]:
+    """Paths of the test patterns published to this server (ADR 0029), by name;
+    their `url` is "publisher"."""
+    wanted: dict[str, PulledPath] = {}
+    for source in osmirabars.published_on(session, server_id):
+        if source.media_stream_id:
+            entry = wanted.setdefault(
+                source.media_stream_id, PulledPath(source.media_stream_id, PUBLISHER)
+            )
+            entry.sources.append(source.id)
+    return [wanted[path] for path in sorted(wanted)]
+
+
+def osmira_paths(session: Session, server_id: str) -> list[PulledPath]:
+    """Every path Osmira keeps on this server: pulled and published, by name."""
+    return sorted(
+        pulled_paths(session, server_id) + published_paths(session, server_id),
+        key=lambda p: p.path,
+    )
+
+
 def pulled_paths(session: Session, server_id: str) -> list[PulledPath]:
     """Paths the agent of this media server keeps (ADR 0027), sorted by name."""
     wanted: dict[str, PulledPath] = {}
     for source in sources_of_server(session, server_id):
-        if source.media_pull_url and source.media_stream_id:
+        if source.media_pull_url and source.media_stream_id and source.generator is None:
             entry = wanted.setdefault(
                 source.media_stream_id,
                 PulledPath(source.media_stream_id, source.media_pull_url),
@@ -189,13 +235,17 @@ def delete_message(session: Session, source: Source) -> str:
 
 
 def pull_removal_note(session: Session, source: Source) -> str | None:
-    """What stopping the pull of this source cuts (ADR 0027): its path leaves
-    MediaMTX, unless another source still pulls it. None: nothing removed."""
-    if not source.media_pull_url or not source.media_stream_id or source.media_instance is None:
+    """What stopping the pull (or the publishing pattern) of this source cuts
+    (ADR 0027, 0029): its path leaves MediaMTX, unless another source still
+    asks for it. None: nothing removed."""
+    published = source.generator is not None and source.media_path == "media_server"
+    if not (source.media_pull_url or published) or not source.media_stream_id:
+        return None
+    if source.media_instance is None:
         return None
     sharing = [
         p
-        for p in pulled_paths(session, source.media_instance.id)
+        for p in osmira_paths(session, source.media_instance.id)
         if p.path == source.media_stream_id and p.sources != [source.id]
     ]
     if sharing:
@@ -237,18 +287,50 @@ def _check_pull(
             f"media server {labels.named(server)} is read directly by the Core: a pulled "
             "source needs a media server read through the agent of its machine"
         )
-    others = [p for p in pulled_paths(session, server.id) if p.path == path]
+    _check_osmira_path(session, source, server, path or "", media.pull_url or "", configured)
+
+
+def _check_osmira_path(
+    session: Session,
+    source: Source,
+    server: Instance,
+    path: str,
+    wanted: str,
+    configured: ConfiguredPaths,
+) -> None:
+    """A path Osmira keeps (pulled from `wanted`, or "publisher"): no other
+    source asks it another way, and it is not a path of the MediaMTX configuration."""
+    others = [p for p in osmira_paths(session, server.id) if p.path == path]
     mine = [p for p in others if p.sources == [source.id]]
-    if any(p.url != media.pull_url for p in others if p not in mine):
-        raise ConflictError(
-            f"path {path} of media server {labels.named(server)} is already pulled from "
-            "another URL by another source"
-        )
+    # One sender per path: two patterns never publish to the same one.
+    clashing = [p for p in others if p not in mine and (p.url != wanted or wanted == PUBLISHER)]
+    if clashing:
+        if wanted == PUBLISHER:
+            how = "already kept by Osmira for another source"
+        elif any(p.url == PUBLISHER for p in clashing):
+            how = "published by a test pattern"
+        else:
+            how = "already pulled from another URL by another source"
+        raise ConflictError(f"path {path} of media server {labels.named(server)} is {how}")
     if not others and path in (configured(server.id) or []):
         raise ConflictError(
             f"path {path} is in the MediaMTX configuration of media server "
-            f"{labels.named(server)}: choose another path name, or read it without pull_url"
+            f"{labels.named(server)}: choose another path name"
+            + ("" if wanted == PUBLISHER else ", or read it without pull_url")
         )
+
+
+def _check_publish(
+    session: Session, source: Source, server: Instance, media: Media, configured: ConfiguredPaths
+) -> None:
+    """A pattern published to a media server (ADR 0029): like a pulled source,
+    the server is read by an agent and the path is Osmira's alone."""
+    if server.node_id is None:
+        raise ConflictError(
+            f"media server {labels.named(server)} is read directly by the Core: a published "
+            "pattern needs a media server read through the agent of its machine"
+        )
+    _check_osmira_path(session, source, server, media.stream_id or "", PUBLISHER, configured)
 
 
 def _apply(
@@ -256,6 +338,8 @@ def _apply(
 ) -> None:
     """Copy request data onto the table row (full replacement, except the password)."""
     media = data.media
+    generator = data.generator
+    maker = osmirabars.get_generator_instance(session, generator.instance_id) if generator else None
     source.label = data.label.strip()
     source.media_path = media.path
     if media.path == "media_server":
@@ -264,6 +348,8 @@ def _apply(
             raise NotFoundError(f"media server '{media.media_instance_id}' not found")
         if media.pull_url:
             _check_pull(session, source, server, media, configured)
+        if maker is not None:
+            _check_publish(session, source, server, media, configured)
         source.media_instance = server
         source.media_stream_id = media.stream_id
         source.media_pull_url = media.pull_url
@@ -275,6 +361,9 @@ def _apply(
         source.direct_mode = media.mode
         source.direct_host = media.host
         source.direct_port = media.port
+        if maker is not None:  # a listener pattern: the readers call its instance
+            osmirabars.check_listener(session, source, maker, media.port or 0)
+            source.direct_host = osmirabars.host_of(maker)
     computed = computed_url(source, srt_address_of(source.media_instance))
     # Sending back the computed URL (e.g. copied from a GET) is not an override.
     source.srt_url_override = media.srt_url if media.srt_url != computed else None
@@ -282,6 +371,10 @@ def _apply(
     source.media_type = media.type
     source.media_latency_ms = media.latency_ms
     source.media_codec = media.codec
+    if maker is not None and generator is not None:
+        osmirabars.check_encoder(session, maker, generator)
+        source.media_codec = generator.codec  # the readers know what comes
+    osmirabars.apply_generator(session, source, generator)
     source.control_driver = data.control.driver
     source.control_host = data.control.host
     source.control_port = data.control.port

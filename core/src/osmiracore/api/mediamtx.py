@@ -40,5 +40,5 @@ async def exposed_paths(
         server,
         sources.sources_of_server(session, instance_id),
         collector.states.get(instance_id),
-        pulled=sources.pulled_paths(session, instance_id),
+        pulled=sources.osmira_paths(session, instance_id),
     )

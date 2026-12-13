@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from osmiracore import ids
 from osmiracore.models import Instance, Right, Selection
 from osmiracore.schemas import InstanceCreate, InstanceOut, InstanceUpdate, RightIn, RightOut
-from osmiracore.services import labels, mediamtx, nodes, sources
+from osmiracore.services import labels, mediamtx, nodes, osmirabars, sources
 from osmiracore.services.errors import ConflictError, NotFoundError
 from osmiracore.services.sources import get_source
 
@@ -120,11 +120,12 @@ def update_instance(
     labels.check_free(session, Instance, data.label, "instance", instance_id)
     _check_fits(session, data, instance_id, codec_of)
     if data.node_id is None and instance.node_id is not None:
-        pulled = sources.pulled_paths(session, instance_id)
+        pulled = sources.osmira_paths(session, instance_id)
         if pulled:
             users = sorted({s for p in pulled for s in p.sources})
             raise ConflictError(
-                f"media server {labels.named(instance)} has pulled sources ({', '.join(users)}): "
+                f"media server {labels.named(instance)} has pulled or published sources "
+                f"({', '.join(users)}): "
                 "only the agent of its machine keeps them, it cannot be read directly"
             )
     instance.label = data.label.strip()
@@ -135,6 +136,9 @@ def update_instance(
     # Sources read from a media server follow a change of its SRT address.
     for source in sources.sources_of_server(session, instance_id):
         sources.refresh_url(source)
+    # Listener patterns follow a change of their instance's host (ADR 0029).
+    if instance.module == osmirabars.MODULE:
+        _follow_host(session, instance)
     # Outputs that no longer exist lose their selection.
     session.execute(
         delete(Selection).where(
@@ -155,6 +159,12 @@ def delete_instance(session: Session, instance_id: str) -> None:
             f"media server {labels.named(instance)} is used by sources {', '.join(users)}: "
             "change their source first"
         )
+    patterns = [labels.named(s) for s in osmirabars.generated_sources(session, instance_id)]
+    if patterns:
+        raise ConflictError(
+            f"osmirabars instance {labels.named(instance)} makes test patterns "
+            f"{', '.join(patterns)}: delete them first"
+        )
     session.delete(instance)
     session.commit()
 
@@ -162,7 +172,26 @@ def delete_instance(session: Session, instance_id: str) -> None:
 def _settings(data: InstanceUpdate, old: dict[str, Any] | None) -> dict[str, Any]:
     if data.module == mediamtx.MODULE:
         return mediamtx.stored_settings(data.settings, old, data.node_id)
+    if data.module == osmirabars.MODULE:
+        return osmirabars.stored_settings(data.settings)
     return dict(data.settings)
+
+
+def _follow_host(session: Session, instance: Instance) -> None:
+    """The readers of its listener patterns call the instance's new host."""
+    host = osmirabars.host_of(instance)
+    listening = [
+        s for s in osmirabars.generated_sources(session, instance.id) if s.media_path == "direct"
+    ]
+    if listening and not host:
+        names = ", ".join(labels.named(s) for s in listening)
+        raise ConflictError(
+            f"osmirabars instance {labels.named(instance)} has listener patterns ({names}): "
+            "it needs a host"
+        )
+    for source in listening:
+        source.direct_host = host
+        sources.refresh_url(source)
 
 
 def list_rights(session: Session, instance_id: str) -> list[Right]:
