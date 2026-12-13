@@ -192,8 +192,8 @@ jobs:
       - name: Tests
         run: uv run pytest
 
-  # Test patterns (ADR 0029): a fake FFmpeg on both systems; the real one,
-  # when the runner has it, checks the filters of a pattern.
+  # Test patterns (ADR 0029): a fake FFmpeg on both systems; the real one
+  # (installed on Linux) checks the filters of a pattern.
   osmirabars:
     needs: changes
     if: needs.changes.outputs.osmirabars == 'true'
@@ -209,6 +209,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+      # The real FFmpeg checks the filters of a pattern (Linux only: quick there).
+      - name: Install FFmpeg
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
       - name: Install dependencies (locked)
         run: uv sync --locked
       - name: Lint
