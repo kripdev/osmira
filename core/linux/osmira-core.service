@@ -1,0 +1,30 @@
+# OsmiraCore as a systemd service (ADR 0028). Installed by install.sh in
+# /usr/lib/systemd/system (later by the .deb package; the Docker image runs
+# the same command with the same environment).
+[Unit]
+Description=OsmiraCore (central server: configuration, rights, matrix, tally, UMD, supervision)
+Documentation=https://github.com/kripdev/osmira/blob/main/core/linux/README.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=osmira
+Group=osmira
+# Settings: OSMIRACORE_* (database, timings) and UVICORN_HOST, UVICORN_PORT.
+EnvironmentFile=/etc/osmira/core.env
+ExecStart=/opt/osmira/core-venv/bin/uvicorn osmiracore.main:app
+# /var/lib/osmira-core, owned by osmira: the SQLite database and its backups.
+StateDirectory=osmira-core
+WorkingDirectory=/var/lib/osmira-core
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=5
+# Light hardening: the Core only writes in its state directory.
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

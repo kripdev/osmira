@@ -47,6 +47,7 @@ Règles :
 | [0025](0025-agent-windows-service.md) | The agent as a Windows service (Shawl), node metrics on Windows (`psutil`) | Accepted |
 | [0026](0026-agent-systemd-service.md) | The agent as a systemd service (user `osmira`), laid out like the future .deb; no stop sent after a brutal death | Accepted |
 | [0027](0027-mediamtx-pulled-paths.md) | Sources pulled by MediaMTX, added through its API and kept by the agent; origin of each path shown | Accepted |
+| [0028](0028-core-systemd-service.md) | The Core as a systemd service (`osmira-core`, user `osmira`), settings in environment variables, one data folder: the layout of the future .deb and Docker image | Accepted |
 
 ## Modèle
 

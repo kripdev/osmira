@@ -249,7 +249,10 @@ case $ACTION in
             rm -f "$UNIT" "$UDEV_RULE"
             systemctl daemon-reload
         fi
-        rm -rf "$PROGRAM_DIR"
+        # Only the agent's files: the Core may be installed in /opt/osmira
+        # too (ADR 0028).
+        rm -rf "$VENV" "$BIN_DIR" "$PACKAGE_FILE"
+        rmdir --ignore-fail-on-non-empty "$PROGRAM_DIR" 2>/dev/null || true
         echo "$CONF_DIR and $STATE_DIR are kept (settings, node id). The user $USER_NAME is kept."
         exit 0
         ;;

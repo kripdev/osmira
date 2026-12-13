@@ -1,0 +1,4 @@
+# User of OsmiraCore (ADR 0028), read by systemd-sysusers. The same user as
+# the agent (ADR 0026), without its groups: the Core needs no device. If the
+# agent is installed too, its file adds video, render and input.
+u osmira - "Osmira" /var/lib/osmira /usr/sbin/nologin
