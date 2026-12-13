@@ -193,7 +193,8 @@ Une PR par étape, système fonctionnel et CI verte après chacune.
   `/opt/osmira/core-venv`, `/etc/osmira/core.env`, `/var/lib/osmira-core`
   (sauvegarde de la base à chaque mise à jour), `core/linux/install.sh`,
   testé en CI (job `core-service`).
-- [ ] Core de dev passé en service (reprise de sa base, reboot).
+- [x] Core de dev passé en service (reprise de sa base, reboot) :
+  `mesures/2026-12-13-core-systemd-service.md`.
 - [ ] Paquets `.deb` (agent arm64 et amd64, Core) avec la même disposition.
 - [ ] Mesurer l'UE150 sans stop (agent tué pendant un panoramique lent).
 - [ ] Déploiement : Docker pour le Core (mêmes variables `core.env`, volume
