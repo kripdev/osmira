@@ -177,7 +177,8 @@ Une PR par étape, système fonctionnel et CI verte après chacune.
   (1) installateurs à plusieurs modules par node [x] ; (2) module (FFmpeg,
   catalogue des encodeurs, statut par mire) [x] ; (3) chemins publiés dans
   le module mediamtx [x] ; (4) Core : bloc `generator` [x, 4a], page de l'instance [x, 4b] ;
-  (5) banc sur le PC MediaMTX. Une instance sur un node génère des mires animées
+  (5) banc sur le PC MediaMTX [x, `docs/mesures/2026-12-13-osmirabars-bench.md`,
+  dérive du flash et lecture par le Pi à faire]. Une instance sur un node génère des mires animées
   (image, heure, numéro d'image) et les envoie en SRT, en listener ou
   vers MediaMTX, comme des sources. Remplace les scripts PowerShell faits
   à la main sur la machine MediaMTX. Mesure de latence : un flash
