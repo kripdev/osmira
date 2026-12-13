@@ -48,6 +48,7 @@ Règles :
 | [0026](0026-agent-systemd-service.md) | The agent as a systemd service (user `osmira`), laid out like the future .deb; no stop sent after a brutal death | Accepted |
 | [0027](0027-mediamtx-pulled-paths.md) | Sources pulled by MediaMTX, added through its API and kept by the agent; origin of each path shown | Accepted |
 | [0028](0028-core-systemd-service.md) | The Core as a systemd service (`osmira-core`, user `osmira`), settings in environment variables, one data folder: the layout of the future .deb and Docker image | Accepted |
+| [0029](0029-osmirabars-test-patterns.md) | Module `osmirabars`: test patterns made by FFmpeg, each one a generated source (`generator` block), published to MediaMTX or direct SRT listener | Proposed |
 
 ## Modèle
 
