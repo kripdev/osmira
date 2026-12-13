@@ -84,6 +84,14 @@ Adapter ── the module's language (local HTTP, file, API) ─► Module
   the API, adds them again when a restart or an edit of `mediamtx.yml`
   removed them; never changes a path it did not add.
 
+### osmirabars module (Python) — `modules/osmirabars/`
+- Test patterns (ADR 0029): one FFmpeg per pattern (installed separately),
+  moving pattern or bars, with text (label, time, frame number), a flash and
+  a 1 kHz beep at each second; HEVC or H.264, published to MediaMTX or as a
+  direct SRT listener. Each pattern is a source of the Core (a generated
+  source). The catalog lists the encoders that really work on the node.
+- Windows first (the MediaMTX PC, with `mediamtx`), the same code on Linux.
+
 ### OsmiraCam module (Python) — `modules/osmiracam/`
 - **Adapter** (thin): builds the pieces, hands them the configuration and the
   events, reports the status. Stop: cameras first, then the player.

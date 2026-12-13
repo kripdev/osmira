@@ -54,8 +54,13 @@ class ModuleAdapter(Protocol):
     def __init__(self, context: InstanceContext, settings: dict[str, Any]) -> None: ...
 
     @staticmethod
-    def catalog() -> dict[str, Any]:
-        """What this module can do on this node (drivers, input types...)."""
+    def catalog(settings: dict[str, Any], settings_dir: Path) -> dict[str, Any]:
+        """What this module can do on this node (drivers, input types, encoders...).
+
+        `settings`: the module's table of agent.toml (e.g. where its engine is);
+        `settings_dir`: the folder of agent.toml, where relative paths start.
+        Called once when the agent starts.
+        """
         ...
 
     async def apply_config(self, config: dict[str, Any]) -> None: ...

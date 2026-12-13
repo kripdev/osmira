@@ -29,6 +29,7 @@ jobs:
       agent: ${{ steps.filter.outputs.agent }}
       osmiracam: ${{ steps.filter.outputs.osmiracam }}
       mediamtx: ${{ steps.filter.outputs.mediamtx }}
+      osmirabars: ${{ steps.filter.outputs.osmirabars }}
       player: ${{ steps.filter.outputs.player }}
       windows-service: ${{ steps.filter.outputs.windows-service }}
       linux-service: ${{ steps.filter.outputs.linux-service }}
@@ -59,12 +60,13 @@ jobs:
           core="^core/|^drivers/|^docs/design-system/|$ci"
           osmiracam="^modules/osmiracam/(src/|tests/|pyproject\.toml$)|$agent|$drivers"
           mediamtx="^modules/mediamtx/|$agent"
+          osmirabars="^modules/osmirabars/|$agent"
           player="^modules/osmiracam/player/|$ci"
-          windows_service="$mediamtx"
-          linux_service="$mediamtx"
+          windows_service="$mediamtx|^modules/osmirabars/"
+          linux_service="$mediamtx|^modules/osmirabars/"
           core_service="^core/|^drivers/|$ci"
 
-          for part in core drivers agent osmiracam mediamtx player windows_service linux_service core_service; do
+          for part in core drivers agent osmiracam mediamtx osmirabars player windows_service linux_service core_service; do
             if [ "$files" = ALL ] || grep -qE "${!part}" <<<"$files"; then
               run=true
             else
@@ -190,6 +192,32 @@ jobs:
       - name: Tests
         run: uv run pytest
 
+  # Test patterns (ADR 0029): a fake FFmpeg on both systems; the real one,
+  # when the runner has it, checks the filters of a pattern.
+  osmirabars:
+    needs: changes
+    if: needs.changes.outputs.osmirabars == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: modules/osmirabars
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install dependencies (locked)
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check
+      - name: Check formatting
+        run: uv run ruff format --check
+      - name: Tests
+        run: uv run pytest -rs
+
   # osmiracam-player, the video engine of OsmiraCam, warnings as errors.
   # Ubuntu ships stock FFmpeg (no "+rpt"): this checks that the code compiles
   # cleanly, not that it works on the Pi.
@@ -258,7 +286,7 @@ jobs:
 
   # The only required check of main.
   ci-ok:
-    needs: [changes, core, drivers, agent, osmiracam, mediamtx, player, windows-service, linux-service, core-service]
+    needs: [changes, core, drivers, agent, osmiracam, mediamtx, osmirabars, player, windows-service, linux-service, core-service]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

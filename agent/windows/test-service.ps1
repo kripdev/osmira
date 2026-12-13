@@ -72,19 +72,19 @@ WaitFor { $p = AgentProcess; $p -and $p.ProcessId -ne $first } "agent killed, st
 Check ((Get-Service OsmiraAgent).Status -eq "Running") "running after update"
 Check ([IO.File]::ReadAllText($nodeIdFile).Trim() -eq $nodeId) "node id kept by update"
 
-# Several packages on one node (ADR 0029), kept for the next update.
-# osmira-drivers stands for a second module until osmirabars exists.
+# Two modules on one node, as on the MediaMTX PC (ADR 0029), kept for the
+# next update.
 $python = Join-Path $env:ProgramFiles "Osmira\venv\Scripts\python.exe"
 $packageFile = Join-Path $env:ProgramFiles "Osmira\package.txt"
 function BothImported {
-    & $python -c "import osmira_mediamtx, osmira_drivers" 2>$null
+    & $python -c "import osmira_mediamtx, osmirabars" 2>$null
     return $LASTEXITCODE -eq 0
 }
-& $install update -Package osmira-mediamtx,osmira-drivers
-Check (BothImported) "two packages installed"
-Check ([IO.File]::ReadAllText($packageFile) -eq "osmira-mediamtx,osmira-drivers") "packages kept"
+& $install update -Package osmira-mediamtx,osmirabars
+Check (BothImported) "two modules installed"
+Check ([IO.File]::ReadAllText($packageFile) -eq "osmira-mediamtx,osmirabars") "modules kept"
 & $install update
-Check (BothImported) "both packages kept by a plain update"
+Check (BothImported) "both modules kept by a plain update"
 Check ((Get-Service OsmiraAgent).Status -eq "Running") "running after updates"
 
 & $install uninstall

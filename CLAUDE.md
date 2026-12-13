@@ -128,6 +128,8 @@ modules/osmiracam/player/  osmiracam-player (C : FFmpeg +rpt, DRM/KMS, cairo, li
 modules/osmiracam/udev/    règle udev des LED de la manette
 modules/mediamtx/          module mediamtx (Python, osmira_mediamtx) : adapter qui lit
                            l'API MediaMTX locale pour le Core (mode « through an agent »)
+modules/osmirabars/        module osmirabars (Python) : mires de test faites par FFmpeg
+                           (installé à part), une source générée par mire (ADR 0029)
 docs/                      vision, architecture, decisions/ (ADR), mesures/, roadmap
 ```
 
@@ -144,7 +146,7 @@ docs/                      vision, architecture, decisions/ (ADR), mesures/, roa
   drivers, OsmiraCam ; `agent/` ou `uv.lock` racine → agent, OsmiraCam,
   mediamtx ; `.github/` → tout ; doc seule → rien). Sur `main`, tout est
   testé. Jobs : `core`, `drivers`, `agent` (Linux et Windows), `osmiracam`,
-  `mediamtx` (Linux et Windows), `player`, `windows-service` (agent installé
+  `mediamtx` (Linux et Windows), `osmirabars` (Linux et Windows), `player`, `windows-service` (agent installé
   en service Windows par `agent/windows/install.ps1`), `linux-service` (agent
   installé en service systemd par `agent/linux/install.sh`), `core-service`
   (Core installé en service systemd par `core/linux/install.sh`, ADR 0028). **Seul check obligatoire de
@@ -170,7 +172,7 @@ docs/                      vision, architecture, decisions/ (ADR), mesures/, roa
   `drivers/` par un chemin (`core/pyproject.toml`). Lancement depuis `modules/osmiracam` :
   `uv run osmira-agent -c ../../agent/agent.toml` (voir les READMEs) ;
   pour mediamtx, lancer l'agent depuis `modules/mediamtx` sur la machine
-  MediaMTX.
+  MediaMTX ; pour osmirabars, depuis `modules/osmirabars` (FFmpeg dans le PATH).
 
 ## Conventions
 

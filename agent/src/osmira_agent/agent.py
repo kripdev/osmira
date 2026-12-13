@@ -290,7 +290,11 @@ class Agent:
         catalog: dict[str, Any] = {}
         for module, adapter_class in sorted(self._adapters.items()):
             try:
-                catalog.update(adapter_class.catalog())
+                catalog.update(
+                    adapter_class.catalog(
+                        self._settings.modules.get(module, {}), self._settings.settings_dir
+                    )
+                )
             except Exception:
                 log.exception("catalog of module %s unavailable", module)
         catalog["adapters"] = {

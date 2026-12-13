@@ -55,4 +55,4 @@ def test_settings_of_other_outputs(tmp_path):
 def test_the_agent_finds_the_module():
     """Installed with the agent, OsmiraCam is found by its entry point."""
     assert discover()["osmiracam"] is OsmiraCamAdapter
-    assert "panasonic_aw" in [d["name"] for d in OsmiraCamAdapter.catalog()["drivers"]]
+    assert "panasonic_aw" in [d["name"] for d in OsmiraCamAdapter.catalog({}, Path("."))["drivers"]]

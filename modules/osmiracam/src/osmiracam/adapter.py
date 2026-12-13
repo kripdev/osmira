@@ -10,6 +10,7 @@ camera receives a stop), then the player.
 
 import asyncio
 import logging
+from pathlib import Path
 from typing import Any, ClassVar
 
 import httpx2
@@ -68,7 +69,7 @@ class OsmiraCamAdapter:
         self._pilot_task: asyncio.Task[None] | None = None
 
     @staticmethod
-    def catalog() -> dict[str, Any]:
+    def catalog(settings: dict[str, Any], settings_dir: Path) -> dict[str, Any]:
         """Camera drivers, input types and gamepad models of this module."""
         return build_catalog()
 
