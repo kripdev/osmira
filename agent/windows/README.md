@@ -39,8 +39,10 @@ and state (the node keeps its id):
 `log_dir = "logs"` set). Later, edit `C:\ProgramData\Osmira\agent.toml`
 (UTF-8) and restart the service.
 
-`-Package` chooses the module installed with the agent (default
-`osmira-mediamtx`); `-ShawlZip` gives a Shawl zip already downloaded (its
+`-Package` chooses the modules installed with the agent (default
+`osmira-mediamtx`; several on one node: `-Package
+osmira-mediamtx,osmirabars`, ADR 0029); kept for the updates
+(`C:\Program Files\Osmira\package.txt`), give it again to change the list; `-ShawlZip` gives a Shawl zip already downloaded (its
 SHA-256 is checked anyway); `-Uv` gives `uv.exe` if it is not found.
 
 ## Use

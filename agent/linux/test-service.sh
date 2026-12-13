@@ -55,6 +55,16 @@ wait_for "agent killed, started again by systemd" 30 \
 check "active after update" systemctl is-active --quiet osmira-agent
 check "node id kept by update" test "$(cat "$STATE/node_id")" = "$node_id"
 
+# Several packages on one node (ADR 0029), kept for the next update.
+# osmira-drivers stands for a second module until osmirabars exists.
+venv_has() { /opt/osmira/venv/bin/python -c "import osmira_mediamtx, osmira_drivers"; }
+"$HERE/install.sh" update --package osmira-mediamtx,osmira-drivers --uv "$UV"
+check "two packages installed" venv_has
+check "packages kept" test "$(cat /opt/osmira/package)" = osmira-mediamtx,osmira-drivers
+"$HERE/install.sh" update --uv "$UV"
+check "both packages kept by a plain update" venv_has
+check "active after updates" systemctl is-active --quiet osmira-agent
+
 "$HERE/install.sh" uninstall
 check "service removed" test ! -f /usr/lib/systemd/system/osmira-agent.service
 check "program removed" test ! -d /opt/osmira
