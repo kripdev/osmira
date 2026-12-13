@@ -1,0 +1,39 @@
+[project]
+name = "osmirabars"
+version = "0.1.0"
+description = "Test pattern module of Osmira: FFmpeg patterns published to MediaMTX or listening in SRT (ADR 0029)"
+requires-python = ">=3.11"
+dependencies = [
+    "osmira-agent",
+]
+
+# How the agent finds this module (ADR 0019): the module name and its adapter.
+[project.entry-points."osmira.adapters"]
+osmirabars = "osmirabars.adapter:OsmirabarsAdapter"
+
+[tool.uv.sources]
+osmira-agent = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# Same rules as osmiracore: E/F, import order, modern syntax, likely bugs, type hints.
+select = ["E", "F", "I", "UP", "B", "ANN"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ANN"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]

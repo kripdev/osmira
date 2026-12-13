@@ -31,6 +31,12 @@ restart_delay_s = 5
 # mediamtx (MediaMTX read through this agent): no table needed, the Core
 # sends the API address and credentials (Media servers page).
 
+# osmirabars (test patterns, ADR 0029): no table needed when FFmpeg is in
+# the PATH; the Core sends the patterns.
+# [osmirabars]
+# ffmpeg = "C:/Program Files/ffmpeg/bin/ffmpeg.exe"  # relative: from this file
+# font = "C:/Windows/Fonts/consola.ttf"              # default: a system monospace font
+
 # OsmiraCam (camera operator position).
 [osmiracam]
 # Add instance=<id> to the MediaMTX streamid of each SRT connection, so that

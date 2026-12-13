@@ -12,6 +12,7 @@ video goes on while the agent is stopped or updated.
 """
 
 import asyncio
+from pathlib import Path
 from typing import Any, ClassVar
 
 import httpx2
@@ -46,7 +47,7 @@ class MediaMtxAdapter:
         self._started = False
 
     @staticmethod
-    def catalog() -> dict[str, Any]:
+    def catalog(settings: dict[str, Any], settings_dir: Path) -> dict[str, Any]:
         return {}
 
     async def apply_config(self, config: dict[str, Any]) -> None:

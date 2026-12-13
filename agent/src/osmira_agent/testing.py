@@ -1,6 +1,7 @@
 """A fake module adapter, for the tests of the agent and of modules (no
 hardware, no module installed)."""
 
+from pathlib import Path
 from typing import Any, ClassVar
 
 from osmira_agent.adapter import Event, InstanceContext
@@ -28,7 +29,7 @@ class FakeAdapter:
         self._maybe_fail("__init__")
 
     @staticmethod
-    def catalog() -> dict[str, Any]:
+    def catalog(settings: dict[str, Any], settings_dir: Path) -> dict[str, Any]:
         return {"fake": True}
 
     def _maybe_fail(self, call: str) -> None:

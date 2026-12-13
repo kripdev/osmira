@@ -11,6 +11,7 @@ members = [
     "osmira-agent",
     "osmira-drivers",
     "osmira-mediamtx",
+    "osmirabars",
     "osmiracam",
 ]
 
@@ -174,6 +175,29 @@ requires-dist = [
     { name = "httpx2", specifier = ">=2.16.2" },
     { name = "osmira-agent", editable = "agent" },
 ]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "ruff", specifier = ">=0.17.6" },
+]
+
+[[package]]
+name = "osmirabars"
+version = "0.1.0"
+source = { editable = "modules/osmirabars" }
+dependencies = [
+    { name = "osmira-agent" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+    { name = "ruff" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "osmira-agent", editable = "agent" }]
 
 [package.metadata.requires-dev]
 dev = [
