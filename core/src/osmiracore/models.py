@@ -50,6 +50,31 @@ class Source(Base):
     control_password: Mapped[str | None]
     control_options: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
 
+    # A test pattern made by an osmirabars instance (ADR 0029); None: received.
+    generator: Mapped["SourceGenerator | None"] = relationship(
+        lazy="joined", cascade="all, delete-orphan", uselist=False
+    )
+
+
+class SourceGenerator(Base):
+    """How an osmirabars instance makes a source (ADR 0029): a generated source.
+
+    A table of its own rather than columns of "sources": no migrations yet
+    (ADR 0008), existing databases keep working.
+    """
+
+    __tablename__ = "source_generators"
+
+    source_id: Mapped[str] = mapped_column(
+        ForeignKey("sources.id", ondelete="CASCADE"), primary_key=True
+    )
+    # The osmirabars instance that makes it; deleted only without patterns.
+    instance_id: Mapped[str] = mapped_column(ForeignKey("instances.id", ondelete="RESTRICT"))
+    # schemas.PatternSettings: background, text, flash, beep, codec, encoder,
+    # width, height, fps, bitrate_kbps.
+    settings: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    instance: Mapped["Instance"] = relationship(lazy="joined")
+
 
 class Node(Base):
     """A machine of the system (ADR 0019): a Raspberry Pi, a PC, a server.

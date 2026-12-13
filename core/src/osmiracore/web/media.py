@@ -184,7 +184,7 @@ async def _exposed_context(
         server,
         sources.sources_of_server(session, server.id),
         collector.states.get(server.id),
-        pulled=sources.pulled_paths(session, server.id),
+        pulled=sources.osmira_paths(session, server.id),
         cached=True,
     )
     stale = found.seconds_since is not None and found.seconds_since > settings.online_timeout_s

@@ -53,6 +53,15 @@ driven.
 | `control.username` | text | `admin` | optional |
 | `control.password` | text | — | optional, **never returned** by the management API |
 | `control.options` | JSON object | `{}` | driver settings, checked against the driver's description |
+| **generator** | | | a **generated source** (test pattern, ADR 0029); none for a received source. Table `source_generators` (no migrations, ADR 0008) |
+| `generator.instance_id` | text | `ins-bars22` | the `osmirabars` instance that makes it |
+| `generator.background`, `.text`, `.flash`, `.beep` | `moving` \| `bars`, booleans | `moving`, true, false, false | picture |
+| `generator.codec`, `.encoder` | `hevc` \| `h264`, text | `hevc`, `auto` | the encoder: one the node's catalog lists, or `auto` |
+| `generator.width`, `.height`, `.fps`, `.bitrate_kbps` | integers | 1920, 1080, 50, 8000 | |
+
+A generated source's media block says where the pattern goes: `media_server`
+(published there, path `stream_id`) or `direct` (an SRT listener on `port`;
+`host` is the instance's `settings.host`, `mode` caller for the readers).
 
 Codec, size and frame rate are **optional** ("auto"): instances play what
 they receive and the Core shows the format **actually received** (reported
@@ -103,7 +112,7 @@ cadreur" in the interface) on a node, or the MediaMTX server `mtx` (module
 |---|---|---|---|
 | `id` | text | `ins-4hx8wd` | generated, fixed, **unique in the whole system** (ADR 0023) |
 | `label` | text | `Cadreur 1` | shown name, **unique** among instances |
-| `module` | `osmiracam` \| `mediamtx` | `osmiracam` | cannot change after creation |
+| `module` | `osmiracam` \| `mediamtx` \| `osmirabars` | `osmiracam` | cannot change after creation |
 | `node_id` | text or empty | `panelTest` | the node that runs it; empty: an instance the Core reaches itself (only `mediamtx`) |
 | `outputs` | integer | `1` | video outputs it uses (destinations of the matrix), taken from the node's: ≥ 1 for `osmiracam`, 0 for `mediamtx` |
 | `enabled` | boolean | `true` | a disabled instance is not sent to its node (nor read by the Core) |
@@ -113,6 +122,10 @@ The sum of the `outputs` of the instances of a node must fit in the node's
 `outputs`; moving an instance to another node checks its outputs there
 (decoders are not counted: ADR 0022). Only `osmiracam` instances receive sources: rights, matrix,
 gamepad.
+
+Settings of an `osmirabars` instance (test patterns, ADR 0029): `host`,
+the address the nodes reach it at (required for listener patterns). It needs
+a node, has no outputs, no rights; it is deleted only without patterns.
 
 Settings of a `mediamtx` instance (a MediaMTX server, ADR 0010): `api_url`,
 `srt_address` (host:port the instances call, ADR 0011), `api_username`,
