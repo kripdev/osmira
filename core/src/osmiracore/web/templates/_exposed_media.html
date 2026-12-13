@@ -22,7 +22,7 @@
       {% for row in rows %}{% set p = row.path %}{% set pull = row.pulled %}
       <tr>
         <td class="os-mono">{{ row.name }}</td>
-        <td>{% if row.origin == "osmira" %}{{ ui.badge("info", "Osmira", "kept by Osmira for a pulled source") }}{% else %}{{ ui.badge("neutral", "MediaMTX config", "configuration of MediaMTX, never changed by Osmira") }}{% endif %}</td>
+        <td>{% if row.origin == "osmira" %}{{ ui.badge("info", "Osmira", "kept by Osmira for a pulled source or a test pattern") }}{% else %}{{ ui.badge("neutral", "MediaMTX config", "configuration of MediaMTX, never changed by Osmira") }}{% endif %}</td>
         <td>{% if p is none %}{{ ui.badge("neutral", "Absent", "not in MediaMTX now") }}{% elif p.ready %}{{ ui.badge("success", "Ready") }}{% else %}{{ ui.badge("neutral", "Not ready") }}{% endif %}</td>
         <td>
           {%- if pull is none %}<span class="os-table__sub">–</span>

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ form.label or form.id }}{% endblock %}
+{% block content %}
+<a class="os-btn os-btn--ghost os-btn--sm" href="/nodes">← Nodes</a>
+<header class="os-page-header">
+  <div><h1 class="os-page-header__title" title="{{ form.id }}">{{ form.label or form.id }}</h1></div>
+</header>
+<div class="os-stack">
+{% include "_errors.html" %}
+<form method="post" action="/osmirabars/{{ form.id }}" class="os-stack">
+  <section class="os-panel">
+    <div class="os-panel__header"><h2 class="os-panel__title">Test pattern instance</h2></div>
+    <div class="os-panel__body os-fields">
+      {{ ui.readonly_field("id", "ID", form.id, mono=true, copy=true) }}
+      {% call ui.field("label", "Label", info="Name shown in the interface.") %}
+        <input id="label" name="label" value="{{ form.label }}" required maxlength="64">
+      {% endcall %}
+      {% call ui.field("node_id", "Node", info="The machine that runs FFmpeg for its patterns.") %}
+        <select id="node_id" name="node_id" required>
+          {% for n in nodes %}<option value="{{ n.id }}" title="{{ n.id }}" {% if form.node_id == n.id %}selected{% endif %}>{{ n.label }}</option>{% endfor %}
+        </select>
+      {% endcall %}
+      {{ ui.readonly_field("module", "Module", form.module, mono=true) }}
+      {% call ui.field("host", "Host", info="Address the nodes reach this node at: the readers of its listener patterns call it. Not needed for patterns published to a media server.", example="10.0.0.20") %}
+        <input id="host" name="host" value="{{ form.host }}" class="os-mono" autocomplete="off" maxlength="253">
+      {% endcall %}
+      <label class="os-check os-field--wide"><input type="checkbox" name="enabled" value="true" {% if form.enabled %}checked{% endif %}>
+        <span>Enabled</span>{{ ui.help_button("enabled", "Enabled", "Disabled: not sent to its node, its patterns stop.") }}</label>
+    </div>
+  </section>
+  <div class="os-form__actions">
+    <button type="submit" class="os-btn os-btn--primary">Save</button>
+    <a class="os-btn os-btn--secondary" href="/nodes">Cancel</a>
+  </div>
+</form>
+
+<section class="os-panel">
+  <div class="os-panel__header">
+    <h2 class="os-panel__title">Test patterns</h2>
+    <span class="os-panel__meta"><a class="os-btn os-btn--secondary os-btn--sm" href="/osmirabars/{{ form.id }}/patterns/new">Add test pattern</a></span>
+    {{ ui.help_button("patterns", "Test patterns",
+       "Each pattern is a source: it shows in Sources and in the rights of every instance. State reloaded every 5 s.") }}
+  </div>
+  {% include "_pattern_table.html" %}
+</section>
+
+<section class="os-panel">
+  <div class="os-panel__header">
+    <h2 class="os-panel__title">FFmpeg on the node</h2>
+    {{ ui.help_button("ffmpeg", "FFmpeg on the node",
+       "As the agent reported it at its start: the FFmpeg found and the encoders that really work there. Auto picks the first one, hardware first.") }}
+  </div>
+  <div class="os-panel__body">
+    {% if not ffmpeg.reported %}
+      <p>Not reported yet: the agent of the node lists it when it starts, with the osmirabars module installed.</p>
+    {% elif ffmpeg.error %}
+      {% call ui.alert("danger") %}{{ ffmpeg.error }}{% endcall %}
+    {% else %}
+      <dl class="facts">
+        <dt>Version</dt><dd class="os-mono">{{ ffmpeg.version or "?" }}</dd>
+        {% for label, names in ffmpeg.encoders %}
+        <dt>{{ label }}</dt><dd class="os-mono">{{ names|join(", ") if names else "none" }}</dd>
+        {% endfor %}
+      </dl>
+    {% endif %}
+  </div>
+</section>
+
+<section class="os-panel">
+  <div class="os-panel__header"><h2 class="os-panel__title">Delete this instance</h2></div>
+  <form method="post" action="/osmirabars/{{ form.id }}/delete" class="os-panel__body"
+        onsubmit="return confirm('Delete this instance? Delete its test patterns first.')">
+    <button type="submit" class="os-btn os-btn--danger">Delete instance</button>
+  </form>
+</section>
+</div>
+{% endblock %}

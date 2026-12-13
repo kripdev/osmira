@@ -241,9 +241,13 @@ class InstanceForm(BaseModel):
     # Gamepad: profile ("" = built-in) and the output it follows.
     profile_id: str = ""
     gamepad_output: str = "1"
+    # osmirabars: the address the nodes reach it at (listener patterns).
+    host: str = ""
 
     @classmethod
-    def from_instance(cls, instance: Instance, control: InstanceControlOut) -> "InstanceForm":
+    def from_instance(
+        cls, instance: Instance, control: InstanceControlOut | None = None
+    ) -> "InstanceForm":
         return cls(
             id=instance.id,
             label=instance.label,
@@ -251,9 +255,14 @@ class InstanceForm(BaseModel):
             module=instance.module,
             outputs=str(instance.outputs),
             enabled=instance.enabled,
-            profile_id=control.profile_id or "",
-            gamepad_output=str(control.output),
+            profile_id=(control.profile_id or "") if control else "",
+            gamepad_output=str(control.output) if control else "1",
+            host=(instance.settings or {}).get("host") or "",
         )
+
+    @property
+    def makes_patterns(self) -> bool:
+        return self.module == "osmirabars"
 
     def to_control(self) -> InstanceControlIn:
         return _validate(
@@ -268,12 +277,102 @@ class InstanceForm(BaseModel):
         return _validate(InstanceCreate, {"id": self.id.strip() or None, **self._body()})
 
     def _body(self) -> dict[str, Any]:
-        return {
+        body: dict[str, Any] = {
             "label": self.label.strip(),
             "node_id": self.node_id,
             "module": self.module,
             "outputs": self.outputs,
             "enabled": self.enabled,
+        }
+        if self.makes_patterns:
+            body["outputs"] = 0
+            body["settings"] = {"host": self.host.strip() or None}
+        return body
+
+
+class PatternForm(BaseModel):
+    """A test pattern (ADR 0029): a generated source of an osmirabars instance."""
+
+    id: str = ""
+    label: str = ""
+    background: str = "moving"
+    # Checkboxes: absent from the form when unticked.
+    text: bool = False
+    flash: bool = False
+    beep: bool = False
+    codec: str = "hevc"
+    encoder: str = "auto"
+    width: str = "1920"
+    height: str = "1080"
+    fps: str = "50"
+    bitrate_kbps: str = "8000"
+    # "publish" to a media server, or "listener" on a port of the node.
+    output: str = "publish"
+    media_instance_id: str = ""
+    stream_id: str = ""
+    port: str = ""
+    latency_ms: str = "20"
+
+    @classmethod
+    def new(cls) -> "PatternForm":
+        return cls(text=True)
+
+    @classmethod
+    def from_source(cls, source: Source) -> "PatternForm":
+        settings = source.generator.settings if source.generator else {}
+        published = source.media_path == "media_server"
+        return cls(
+            id=source.id,
+            label=source.label,
+            background=settings.get("background", "moving"),
+            text=bool(settings.get("text", True)),
+            flash=bool(settings.get("flash")),
+            beep=bool(settings.get("beep")),
+            codec=settings.get("codec", "hevc"),
+            encoder=settings.get("encoder", "auto"),
+            width=str(settings.get("width", 1920)),
+            height=str(settings.get("height", 1080)),
+            fps=str(settings.get("fps", 50)),
+            bitrate_kbps=str(settings.get("bitrate_kbps", 8000)),
+            output="publish" if published else "listener",
+            media_instance_id=source.media_instance_id or "",
+            stream_id=source.media_stream_id or "",
+            port=_text(source.direct_port),
+            latency_ms=str(source.media_latency_ms),
+        )
+
+    def to_update(self, instance_id: str) -> SourceUpdate:
+        return _validate(SourceUpdate, self._body(instance_id))
+
+    def to_create(self, instance_id: str) -> SourceCreate:
+        return _validate(SourceCreate, self._body(instance_id))
+
+    def _body(self, instance_id: str) -> dict[str, Any]:
+        media: dict[str, Any] = {"latency_ms": self.latency_ms.strip() or "20"}
+        if self.output == "listener":
+            media.update(path="direct", port=self.port.strip() or None)
+        else:
+            media.update(
+                path="media_server",
+                media_instance_id=self.media_instance_id or None,
+                stream_id=self.stream_id.strip() or None,
+            )
+        return {
+            "label": self.label.strip(),
+            "media": media,
+            "generator": {
+                "instance_id": instance_id,
+                "background": self.background,
+                "text": self.text,
+                "flash": self.flash,
+                "beep": self.beep,
+                "codec": self.codec,
+                "encoder": self.encoder.strip() or "auto",
+                "width": self.width.strip(),
+                "height": self.height.strip(),
+                "fps": self.fps.strip(),
+                "bitrate_kbps": self.bitrate_kbps.strip(),
+            },
         }
 
 

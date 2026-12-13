@@ -1,0 +1,29 @@
+{#- The patterns of an osmirabars instance, reloaded every 5 s (their states). -#}
+{% import "_ui.html" as ui %}
+<div id="pattern-table" hx-get="/osmirabars/{{ instance.id }}/patterns" hx-trigger="every 5s" hx-swap="outerHTML">
+{% if not rows %}
+  <div class="os-panel__body">No test pattern yet.</div>
+{% else %}
+  <div class="os-table__scroll">
+  <table class="os-table">
+    <thead><tr><th>Pattern</th><th>Picture</th><th>Encoding</th><th>Output</th><th>State</th><th><span class="os-sr">Actions</span></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><a class="os-table__name" href="/osmirabars/{{ instance.id }}/patterns/{{ r.source.id }}" title="{{ r.source.id }}">{{ r.source.label }}</a></td>
+        <td>{{ r.picture }}<span class="os-table__sub">{{ r.options }}</span></td>
+        <td>{{ r.encoding }}</td>
+        <td>{{ r.output }}<span class="os-table__sub os-mono">{{ r.output_title }}</span></td>
+        <td>{{ ui.badge(r.badge[0], r.badge[1], r.badge[2]) }}</td>
+        <td class="os-table__actions"><a class="os-btn os-btn--ghost os-btn--sm" href="/osmirabars/{{ instance.id }}/patterns/{{ r.source.id }}">Edit</a>
+          <form method="post" action="/osmirabars/{{ instance.id }}/patterns/{{ r.source.id }}/delete" class="sources-delete"
+                data-confirm="{{ delete_messages[r.source.id] }}" onsubmit="return confirm(this.dataset.confirm)">
+            <button type="submit" class="os-btn os-btn--danger os-btn--sm" aria-label="Delete {{ r.source.label }}">Delete</button>
+          </form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+{% endif %}
+</div>

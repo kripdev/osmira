@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% set title = "Add test pattern" if is_new else form.label or form.id %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<a class="os-btn os-btn--ghost os-btn--sm" href="/osmirabars/{{ instance.id }}">← {{ instance.label }}</a>
+<header class="os-page-header">
+  <div><h1 class="os-page-header__title"{% if not is_new %} title="{{ form.id }}"{% endif %}>{{ title }}</h1></div>
+</header>
+<div class="os-stack">
+{% include "_errors.html" %}
+<form method="post" class="os-stack pattern-form">
+  <section class="os-panel">
+    <div class="os-panel__header"><h2 class="os-panel__title">Picture</h2></div>
+    <div class="os-panel__body os-stack">
+      <div class="os-fields">
+        {% if not is_new %}{{ ui.readonly_field("id", "ID", form.id, mono=true, copy=true) }}{% endif %}
+        {% call ui.field("label", "Label", info="Name of the source, written on the picture with the text option.") %}
+          <input id="label" name="label" value="{{ form.label }}" required maxlength="64">
+        {% endcall %}
+      </div>
+      <div class="os-choices" role="radiogroup" aria-label="Background">
+        <label class="os-choice">
+          <input type="radio" name="background" value="moving" {% if form.background != "bars" %}checked{% endif %}>
+          <span><span class="os-choice__title">Moving pattern</span><span class="os-choice__desc">Colours and a moving gradient: a frozen picture shows at once.</span></span>
+        </label>
+        <label class="os-choice">
+          <input type="radio" name="background" value="bars" {% if form.background == "bars" %}checked{% endif %}>
+          <span><span class="os-choice__title">Bars</span><span class="os-choice__desc">SMPTE HD colour bars.</span></span>
+        </label>
+      </div>
+      <div class="os-fields">
+        <label class="os-check os-field--wide"><input type="checkbox" name="text" value="true" {% if form.text %}checked{% endif %}>
+          <span>Text</span>{{ ui.help_button("text", "Text", "The label, the time of day and the frame number on the picture.") }}</label>
+        <label class="os-check os-field--wide"><input type="checkbox" name="flash" value="true" {% if form.flash %}checked{% endif %}>
+          <span>Flash</span>{{ ui.help_button("flash", "Flash", "A white square at the start of each second, to measure the latency.") }}</label>
+        <label class="os-check os-field--wide"><input type="checkbox" name="beep" value="true" {% if form.beep %}checked{% endif %}>
+          <span>Beep</span>{{ ui.help_button("beep", "Beep", "1 kHz with the flash, to check the sound and its sync.") }}</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="os-panel">
+    <div class="os-panel__header"><h2 class="os-panel__title">Encoding</h2></div>
+    <div class="os-panel__body os-fields">
+      {% call ui.field("codec", "Codec", info="H.264 counts as the H.264 stream of the nodes that decode it.") %}
+        <select id="codec" name="codec">
+          <option value="hevc" {% if form.codec != "h264" %}selected{% endif %}>HEVC</option>
+          <option value="h264" {% if form.codec == "h264" %}selected{% endif %}>H.264</option>
+        </select>
+      {% endcall %}
+      {% call ui.field("encoder", "Encoder", info="Auto: the first encoder that works on the node, hardware first. Others: those the node reported for the codec.") %}
+        <select id="encoder" name="encoder" class="os-mono">
+          <option value="auto" {% if form.encoder == "auto" %}selected{% endif %}>auto</option>
+          {% for label, names in ffmpeg.encoders %}{% if names %}
+          <optgroup label="{{ label }}">{% for name in names %}<option value="{{ name }}" {% if form.encoder == name %}selected{% endif %}>{{ name }}</option>{% endfor %}</optgroup>
+          {% endif %}{% endfor %}
+          {% set known = ffmpeg.encoders|map(attribute=1)|sum(start=[]) %}
+          {% if form.encoder != "auto" and form.encoder not in known %}<option value="{{ form.encoder }}" selected>{{ form.encoder }}</option>{% endif %}
+        </select>
+      {% endcall %}
+      {% call ui.field("width", "Width") %}
+        <input id="width" name="width" value="{{ form.width }}" type="number" min="64" max="7680" step="2" required>
+      {% endcall %}
+      {% call ui.field("height", "Height") %}
+        <input id="height" name="height" value="{{ form.height }}" type="number" min="64" max="4320" step="2" required>
+      {% endcall %}
+      {% call ui.field("fps", "Frame rate", info="Frames per second, a whole number.") %}
+        <input id="fps" name="fps" value="{{ form.fps }}" type="number" min="1" max="120" required>
+      {% endcall %}
+      {% call ui.field("bitrate_kbps", "Bit rate (kbit/s)") %}
+        <input id="bitrate_kbps" name="bitrate_kbps" value="{{ form.bitrate_kbps }}" type="number" min="100" max="200000" required>
+      {% endcall %}
+    </div>
+  </section>
+
+  <section class="os-panel">
+    <div class="os-panel__header"><h2 class="os-panel__title">Output</h2></div>
+    <div class="os-panel__body os-stack">
+      <div class="os-choices" role="radiogroup" aria-label="Where the pattern goes">
+        <label class="os-choice">
+          <input type="radio" name="output" value="publish" {% if form.output != "listener" %}checked{% endif %}>
+          <span><span class="os-choice__title">Media server</span><span class="os-choice__desc">Published to a MediaMTX; the instances read it there.</span></span>
+        </label>
+        <label class="os-choice">
+          <input type="radio" name="output" value="listener" {% if form.output == "listener" %}checked{% endif %}>
+          <span><span class="os-choice__title">Direct</span><span class="os-choice__desc">SRT listener on the node; the instances call it.</span></span>
+        </label>
+      </div>
+      <div class="os-fields">
+        <div class="os-field if-publish">
+          <div class="os-field__labelrow"><label for="media_instance_id">Media server</label>{{ ui.help_button("media_instance_id", "Media server",
+            "Only media servers read through the agent of their machine: that agent adds the path and keeps it.") }}</div>
+          <select id="media_instance_id" name="media_instance_id">
+            {% for s in servers %}<option value="{{ s.id }}" title="{{ s.id }}" {% if s.id == form.media_instance_id %}selected{% endif %}>{{ s.label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="os-field if-publish">
+          <div class="os-field__labelrow"><label for="stream_id">Path</label>{{ ui.help_button("stream_id", "Path",
+            "Name of the path in MediaMTX. Not one of its configuration (mediamtx.yml), nor one another source keeps.", "bars1") }}</div>
+          <input id="stream_id" name="stream_id" value="{{ form.stream_id }}" class="os-mono" autocomplete="off" maxlength="200">
+        </div>
+        <div class="os-field if-listener">
+          <div class="os-field__labelrow"><label for="port">Port</label>{{ ui.help_button("port", "Port",
+            "UDP port of the SRT listener on the node, once per node. The instances call the host of this test pattern instance.", "9101") }}</div>
+          <input id="port" name="port" value="{{ form.port }}" type="number" min="1" max="65535">
+        </div>
+        {% call ui.field("latency_ms", "SRT latency (ms)", info="Of the pattern and of its readers.") %}
+          <input id="latency_ms" name="latency_ms" value="{{ form.latency_ms }}" type="number" min="0" max="10000" required>
+        {% endcall %}
+      </div>
+    </div>
+  </section>
+
+  <div class="os-form__actions">
+    <button type="submit" class="os-btn os-btn--primary">{{ "Create" if is_new else "Save" }}</button>
+    <a class="os-btn os-btn--secondary" href="/osmirabars/{{ instance.id }}">Cancel</a>
+  </div>
+</form>
+
+{% if not is_new %}
+<section class="os-panel">
+  <div class="os-panel__header"><h2 class="os-panel__title">Delete this test pattern</h2></div>
+  <form method="post" action="/osmirabars/{{ instance.id }}/patterns/{{ form.id }}/delete" class="os-panel__body"
+        data-confirm="{{ delete_message }}" onsubmit="return confirm(this.dataset.confirm)">
+    <button type="submit" class="os-btn os-btn--danger">Delete test pattern</button>
+  </form>
+</section>
+{% endif %}
+</div>
+{% endblock %}

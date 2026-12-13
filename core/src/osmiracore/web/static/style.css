@@ -143,6 +143,14 @@ textarea.code { width: 100%; font-size: 0.85rem; line-height: 1.35; tab-size: 2;
 .media-server-form:has(input[name="read_by"][value="core"]:checked) .if-agent,
 .media-server-form:has(input[name="read_by"][value="agent"]:checked) .if-core { display: none; }
 
+/* Test pattern form: the fields of the chosen output only. */
+.pattern-form:has(input[name="output"][value="publish"]:checked) .if-listener,
+.pattern-form:has(input[name="output"][value="listener"]:checked) .if-publish { display: none; }
+
+/* Instance form: the fields of the chosen module only. */
+.instance-form:has(select[name="module"] option[value="osmirabars"]:checked) .if-osmiracam,
+.instance-form:has(select[name="module"] option[value="osmiracam"]:checked) .if-osmirabars { display: none; }
+
 /* Pages not moved yet: space under the shared error alert (_errors.html). */
 .os-alert + form, .os-alert + .form { margin-top: var(--space-4); }
 

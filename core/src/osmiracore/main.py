@@ -39,6 +39,7 @@ from osmiracore.settings import Settings, load_settings
 from osmiracore.web import admin, media
 from osmiracore.web import drivers as drivers_web
 from osmiracore.web import links as links_web
+from osmiracore.web import patterns as patterns_web
 from osmiracore.web import profiles as profiles_web
 from osmiracore.web import routes as web
 from osmiracore.web import tally as tally_web
@@ -136,6 +137,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(admin.router)
     app.include_router(profiles_web.router)
     app.include_router(media.router)
+    app.include_router(patterns_web.router)
     app.include_router(links_web.router)
     app.include_router(tally_web.router)
     app.include_router(drivers_web.router)
