@@ -16,7 +16,7 @@ from osmiracore.schemas import (
     PlayerStatus,
     SourceStateOut,
 )
-from osmiracore.services import instances, mediamtx, nodes, tally
+from osmiracore.services import instances, mediamtx, nodes, osmirabars, tally
 from osmiracore.services import status as heartbeat
 from osmiracore.services.nodes import CodecOf
 from osmiracore.services.srt import SrtCollector
@@ -91,6 +91,8 @@ def node_groups(
             state = mediamtx.state_of(session, server, seen, settings.online_timeout_s)
             return mediamtx_card(instance, state)
         node_online = instance.node_id in online
+        if instance.module == osmirabars.MODULE:
+            return osmirabars_card(session, instance, report, node_online)
         return osmiracam_card(session, instance, report, node_online, states)
 
     groups: list[NodeGroup] = []
@@ -205,6 +207,65 @@ def osmiracam_card(
 ) -> InstanceCard:
     href = f"/instances/{instance.id}"
     base = {"id": instance.id, "label": instance.label, "module": instance.module, "href": href}
+    early = _not_running(base, instance, report, node_online)
+    if early is not None or report is None:
+        return early or InstanceCard(**base, badge=Badge("warning", "Not reported"))
+    rights = instances.list_rights(session, instance.id)
+    runtime = report.status
+    player = runtime.player
+    control = runtime.control
+    if control is None:
+        controls = Stat("Controls", "Off")
+    elif control.get("camera_error"):
+        controls = Stat(
+            "Controls", control.get("source_id") or "–", warn=True, title=control["camera_error"]
+        )
+    else:
+        controls = Stat("Controls", control.get("source_id") or "None")
+    facts = [
+        Stat("Decoding", f"{sum(r.decode for r in rights)} sources"),
+        Stat("Viewable", str(sum(r.view for r in rights))),
+        controls,
+    ]
+    badge = Badge("success", "Running")
+    if not player.running:
+        badge = Badge("danger", "Player stopped")
+    elif control and control.get("camera_error"):
+        badge = Badge("danger", "Camera error", control["camera_error"])
+    return InstanceCard(**base, badge=badge, facts=facts, outputs=_outputs(player, states))
+
+
+def osmirabars_card(
+    session: Session, instance: Instance, report: InstanceReport | None, node_online: bool
+) -> InstanceCard:
+    """Test patterns (ADR 0029): how many run, and the FFmpeg of the node."""
+    href = f"/osmirabars/{instance.id}"
+    base = {"id": instance.id, "label": instance.label, "module": instance.module, "href": href}
+    early = _not_running(base, instance, report, node_online)
+    if early is not None or report is None:
+        return early or InstanceCard(**base, badge=Badge("warning", "Not reported"))
+    wanted = osmirabars.generated_sources(session, instance.id)
+    reported = report.status.patterns or {}
+    states = {s.id: str((reported.get(s.id) or {}).get("state") or "") for s in wanted}
+    facts = [
+        Stat("Patterns", str(len(wanted))),
+        Stat(
+            "Running",
+            str(sum(v in ("running", "listening") for v in states.values())),
+            title="running, or listening for a reader",
+        ),
+        Stat("FFmpeg", report.status.ffmpeg or "–"),
+    ]
+    failed = ", ".join(s.label for s in wanted if states[s.id] == "failed")
+    badge = Badge("danger", "Pattern failed", failed) if failed else Badge("success", "Running")
+    return InstanceCard(**base, badge=badge, facts=facts)
+
+
+def _not_running(
+    base: dict[str, str], instance: Instance, report: InstanceReport | None, node_online: bool
+) -> InstanceCard | None:
+    """The card of an instance that does not run (disabled, node offline, not
+    reported, adapter missing, failed...); None: it runs."""
     if not instance.enabled:
         return InstanceCard(
             **base, badge=Badge("neutral", "Disabled"), note="Disabled: the node does not run it."
@@ -233,29 +294,7 @@ def osmiracam_card(
             badge=Badge("warning", report.state.capitalize() or "Unknown"),
             note=report.error,
         )
-    rights = instances.list_rights(session, instance.id)
-    runtime = report.status
-    player = runtime.player
-    control = runtime.control
-    if control is None:
-        controls = Stat("Controls", "Off")
-    elif control.get("camera_error"):
-        controls = Stat(
-            "Controls", control.get("source_id") or "–", warn=True, title=control["camera_error"]
-        )
-    else:
-        controls = Stat("Controls", control.get("source_id") or "None")
-    facts = [
-        Stat("Decoding", f"{sum(r.decode for r in rights)} sources"),
-        Stat("Viewable", str(sum(r.view for r in rights))),
-        controls,
-    ]
-    badge = Badge("success", "Running")
-    if not player.running:
-        badge = Badge("danger", "Player stopped")
-    elif control and control.get("camera_error"):
-        badge = Badge("danger", "Camera error", control["camera_error"])
-    return InstanceCard(**base, badge=badge, facts=facts, outputs=_outputs(player, states))
+    return None
 
 
 def _outputs(player: PlayerStatus, states: dict[str, SourceStateOut]) -> list[OutputChip]:

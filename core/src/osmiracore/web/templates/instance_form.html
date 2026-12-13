@@ -8,7 +8,7 @@
 </header>
 <div class="os-stack">
 {% include "_errors.html" %}
-<form method="post" class="os-stack">
+<form method="post" class="os-stack instance-form">
   <section class="os-panel">
     <div class="os-panel__header"><h2 class="os-panel__title">Instance</h2></div>
     <div class="os-panel__body os-fields">
@@ -25,24 +25,30 @@
         </select>
       {% endcall %}
       {% if is_new %}
-        {% call ui.field("module", "Module", info="OsmiraCam: a camera operator position.") %}
+        {% call ui.field("module", "Module", info="osmiracam: a camera operator position. osmirabars: test patterns made by FFmpeg, each one a source.") %}
           <select id="module" name="module">
             {% for m in modules %}<option value="{{ m }}" {% if form.module == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
           </select>
         {% endcall %}
+        <div class="os-field if-osmirabars">
+          <div class="os-field__labelrow"><label for="host">Host</label>{{ ui.help_button("host", "Host",
+            "Address the nodes reach this node at: the readers of its listener patterns call it. Not needed for patterns published to a media server.", "10.0.0.20") }}</div>
+          <input id="host" name="host" value="{{ form.host }}" class="os-mono" autocomplete="off" maxlength="253">
+        </div>
       {% else %}
         <input type="hidden" name="module" value="{{ form.module }}">
         {{ ui.readonly_field("module", "Module", form.module, mono=true) }}
       {% endif %}
-      {% call ui.field("outputs", "Video outputs", info="Columns of this instance in the Routing grid; taken from the node's outputs.") %}
+      <div class="os-field if-osmiracam">
+        <div class="os-field__labelrow"><label for="outputs">Video outputs</label>{{ ui.help_button("outputs", "Video outputs", "Columns of this instance in the Routing grid; taken from the node's outputs.") }}</div>
         <input id="outputs" name="outputs" value="{{ form.outputs }}" type="number" min="1">
-      {% endcall %}
+      </div>
       <label class="os-check os-field--wide"><input type="checkbox" name="enabled" value="true" {% if form.enabled %}checked{% endif %}>
         <span>Enabled</span>{{ ui.help_button("enabled", "Enabled", "A disabled instance is not sent to its node.") }}</label>
     </div>
   </section>
 
-  <section class="os-panel">
+  <section class="os-panel if-osmiracam">
     <div class="os-panel__header"><h2 class="os-panel__title">Gamepad</h2></div>
     <div class="os-panel__body os-fields">
       {% call ui.field("profile_id", "Profile", info="Mapping, sensitivity and rumble of the gamepad (Drivers page). Built-in: the agent's own profile.") %}

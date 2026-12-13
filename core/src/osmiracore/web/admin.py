@@ -17,6 +17,7 @@ from osmiracore.services import (
     labels,
     mediamtx,
     nodes,
+    osmirabars,
     sources,
     srt,
 )
@@ -57,7 +58,11 @@ def source_list(
 ) -> HTMLResponse:
     received = heartbeat.received_media(session, settings.online_timeout_s)
     rows = sources.list_sources(session)
-    views = [sources.to_out(c, received.get(c.id), collector.server_stream(c)) for c in rows]
+    patterns = heartbeat.pattern_states(session, settings.online_timeout_s)
+    views = [
+        sources.to_out(c, received.get(c.id), collector.server_stream(c), patterns.get(c.id))
+        for c in rows
+    ]
     # Pulled sources (ADR 0027): state of their path, as its agent reports it.
     pulls = {}
     for server_id in {c.media_instance_id for c in rows if c.media_pull_url}:
@@ -142,8 +147,10 @@ def source_create(
 
 
 @router.get("/sources/{source_id}")
-def source_edit(request: Request, session: SessionDep, source_id: str) -> HTMLResponse:
+def source_edit(request: Request, session: SessionDep, source_id: str) -> Response:
     source = sources.get_source(session, source_id)
+    if source.generator is not None:  # a test pattern: its own form (ADR 0029)
+        return _done(f"/osmirabars/{source.generator.instance_id}/patterns/{source_id}")
     form = SourceForm.from_source(source)
     return _source_form(
         request, session, form, is_new=False, password_set=bool(source.control_password)
@@ -374,11 +381,14 @@ def instance_create(
 ) -> Response:
     try:
         instance = instances.create_instance(session, form.to_create(), codec_of)
-        input_profiles.set_instance_control(session, instance.id, form.to_control())
+        if not form.makes_patterns:
+            input_profiles.set_instance_control(session, instance.id, form.to_control())
     except FormErrors as exc:
         session.rollback()
         return _instance_form(request, session, form, is_new=True, errors=_messages(exc))
     bus.sync(session)
+    if form.makes_patterns:  # next: its test patterns
+        return _done(f"/osmirabars/{instance.id}")
     return _done(f"/instances/{instance.id}")
 
 
@@ -389,6 +399,8 @@ def instance_edit(
     instance = instances.get_instance(session, instance_id)
     if instance.module == mediamtx.MODULE:
         return _done(f"/media-servers/{instance_id}")
+    if instance.module == osmirabars.MODULE:
+        return _done(f"/osmirabars/{instance_id}")
     control = input_profiles.get_instance_control(session, instance_id)
     return _instance_form(
         request,
@@ -452,7 +464,7 @@ def _instance_form(
             "errors": errors or [],
             "nodes": nodes.list_nodes(session),
             # MediaMTX servers have their own page (/media-servers).
-            "modules": list(instances.RECEIVING_MODULES),
+            "modules": [*instances.RECEIVING_MODULES, osmirabars.MODULE],
             "profiles": input_profiles.list_profiles(session),
             **sources_section,
         },
