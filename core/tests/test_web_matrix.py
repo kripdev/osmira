@@ -164,7 +164,12 @@ def test_sources_are_rows_and_instance_outputs_are_columns(setup):
     # Rows: one per source.
     assert body.count('<th scope="row">') == 3
     for n in (1, 2, 3):
-        assert f'class="os-routing__name" title="cam{n}">CAM {n}' in body
+        assert f'href="/sources/cam{n}?next=/routing" title="cam{n}">CAM {n}' in body
+
+
+def test_source_name_opens_its_form(setup):
+    html = setup.get("/routing/grid").text
+    assert '<a class="os-routing__name" href="/sources/cam1?next=/routing" title="cam1">' in html
 
 
 def test_matrix_url_leads_to_routing(client):
