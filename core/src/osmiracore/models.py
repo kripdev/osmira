@@ -13,6 +13,9 @@ class Source(Base):
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     label: Mapped[str] = mapped_column(unique=True)  # unique per type (ADR 0023)
+    # A disabled source stays here (rights, matrix choices kept) but is given to
+    # no instance, neither pulled nor generated (ADR 0031).
+    enabled: Mapped[bool] = mapped_column(default=True)
 
     # Media block: how an instance receives the stream.
     # Type of stream; only "srt" for now (ADR 0017).

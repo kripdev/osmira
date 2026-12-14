@@ -45,6 +45,7 @@ class SourceForm(BaseModel):
 
     id: str = ""
     label: str = ""
+    enabled: bool = False  # unchecked box: not sent (new forms start checked)
     # How the picture arrives (see schemas.Media.path).
     path: str = "direct"  # by default the instances receive the sender itself
     media_instance_id: str = ""
@@ -74,6 +75,7 @@ class SourceForm(BaseModel):
         return cls(
             id=source.id,
             label=source.label,
+            enabled=source.enabled,
             path=source.media_path,
             media_instance_id=source.media_instance_id or "",
             stream_id=source.media_stream_id or "",
@@ -152,6 +154,7 @@ class SourceForm(BaseModel):
             password = self.password or None
         return {
             "label": self.label.strip(),
+            "enabled": self.enabled,
             "media": {
                 "path": self.path,
                 **(
@@ -297,6 +300,7 @@ class PatternForm(BaseModel):
     label: str = ""
     background: str = "moving"
     # Checkboxes: absent from the form when unticked.
+    enabled: bool = False
     text: bool = False
     flash: bool = False
     beep: bool = False
@@ -315,7 +319,7 @@ class PatternForm(BaseModel):
 
     @classmethod
     def new(cls) -> "PatternForm":
-        return cls(text=True)
+        return cls(text=True, enabled=True)
 
     @classmethod
     def from_source(cls, source: Source) -> "PatternForm":
@@ -324,6 +328,7 @@ class PatternForm(BaseModel):
         return cls(
             id=source.id,
             label=source.label,
+            enabled=source.enabled,
             background=settings.get("background", "moving"),
             text=bool(settings.get("text", True)),
             flash=bool(settings.get("flash")),
@@ -359,6 +364,7 @@ class PatternForm(BaseModel):
             )
         return {
             "label": self.label.strip(),
+            "enabled": self.enabled,
             "media": media,
             "generator": {
                 "instance_id": instance_id,

@@ -182,6 +182,8 @@ class GeneratorOut(Generator):
 
 class SourceUpdate(StrictModel):
     label: Annotated[str, Field(min_length=1, max_length=64)]
+    # Disabled: kept, but given to no instance, neither pulled nor generated (ADR 0031).
+    enabled: bool = True
     media: Media
     control: ControlIn = Field(default_factory=ControlIn)
     # A test pattern made by an osmirabars instance (ADR 0029). On update of a
@@ -218,6 +220,7 @@ class SourceCreate(SourceUpdate):
 class SourceOut(StrictModel):
     id: str
     label: str
+    enabled: bool
     media: MediaOut
     control: ControlOut
     # What online instances actually receive (None: no instance streams it now).
@@ -593,14 +596,15 @@ class SourceStateOut(StrictModel):
 class MatrixSource(StrictModel):
     source_id: str
     label: str
+    enabled: bool = True
 
 
 # State of one matrix cell (source x instance output), most important first:
 # shown: on the output now (reported by the instance); pending: chosen by the
 # Core, not shown yet; ready: decoded with signal (immediate switch);
 # no_signal: decoded, no signal now; idle: may be shown, not decoded now;
-# forbidden: no "view" right.
-CellState = Literal["shown", "pending", "ready", "no_signal", "idle", "forbidden"]
+# forbidden: no "view" right; disabled: the source is disabled (ADR 0031).
+CellState = Literal["shown", "pending", "ready", "no_signal", "idle", "forbidden", "disabled"]
 
 
 class MatrixDestination(StrictModel):
@@ -847,6 +851,9 @@ class InstanceConfig(StrictModel):
     version: str
     sources: list[ConfigSource]
     input: ConfigInput
+    # Disabled sources this instance may view (ADR 0031): an output choosing
+    # one shows NO SIGNAL. Left out of the version while empty.
+    disabled_sources: list[str] = Field(default_factory=list)
 
 
 class PulledPathConfig(StrictModel):

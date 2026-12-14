@@ -18,6 +18,8 @@
         {% call ui.field("label", "Label", info="Name of the source, written on the picture with the text option.") %}
           <input id="label" name="label" value="{{ form.label }}" required maxlength="64">
         {% endcall %}
+        <label class="os-check os-field--wide"><input type="checkbox" name="enabled" value="true" {% if form.enabled %}checked{% endif %}>
+          <span>Enabled</span>{{ ui.help_button("enabled", "Enabled", "A disabled pattern is stopped and given to no instance; it stays here with its settings.") }}</label>
       </div>
       <div class="os-choices" role="radiogroup" aria-label="Background">
         <label class="os-choice">

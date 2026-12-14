@@ -33,6 +33,7 @@ def bars(client):
 def pattern_form(**fields) -> dict:
     base = {
         "label": "BARS 1",
+        "enabled": "true",
         "background": "moving",
         "text": "true",
         "codec": "hevc",

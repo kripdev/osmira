@@ -21,6 +21,8 @@ def set_selection(session: Session, instance_id: str, output: int, source_id: st
     source = sources.get_source(session, source_id)
     if not 1 <= output <= instance.outputs:
         raise NotFoundError(f"instance {labels.named(instance)} has no output {output}")
+    if not source.enabled:
+        raise ConflictError(f"source {labels.named(source)} is disabled (ADR 0031)")
     right = session.get(Right, (instance_id, source_id))
     if right is None or not right.view:
         raise ConflictError(
@@ -54,6 +56,7 @@ STREAMING = "streaming"
 def cell_state(
     source_id: str,
     *,
+    enabled: bool = True,
     allowed: bool,
     selected: str | None,
     shown: str | None,
@@ -61,7 +64,10 @@ def cell_state(
 ) -> CellState:
     """State of one cell. `selected`: the Core's choice for the output;
     `shown`: what the instance reports on it (None: unknown, e.g. offline);
-    `decoded`: source id -> player state, for the sources the instance decodes."""
+    `decoded`: source id -> player state, for the sources the instance decodes;
+    `enabled`: False for a disabled source, whose cells are all inert (ADR 0031)."""
+    if not enabled:
+        return "disabled"
     if shown == source_id:
         return "shown"
     if selected == source_id:
@@ -84,7 +90,7 @@ def build_matrix(
     per online instance, the sources it decodes and their state
     (services.status.decoded_sources)."""
     sources = [
-        MatrixSource(source_id=c.id, label=c.label)
+        MatrixSource(source_id=c.id, label=c.label, enabled=c.enabled)
         for c in session.scalars(select(Source).order_by(func.lower(Source.label)))
     ]
     destinations: list[MatrixDestination] = []
@@ -106,6 +112,7 @@ def build_matrix(
             cells = {
                 s.source_id: cell_state(
                     s.source_id,
+                    enabled=s.enabled,
                     allowed=s.source_id in allowed,
                     selected=selection.source_id,
                     shown=shown,
