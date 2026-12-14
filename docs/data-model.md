@@ -37,6 +37,7 @@ driven.
 |---|---|---|---|
 | `id` | text | `src-k7m2q9` | generated, fixed (ADR 0023) |
 | `label` | text | `CAM 1` | shown name, **unique** among sources: the UMD text by default |
+| `enabled` | boolean | `true` | a disabled source stays in the database and the lists (greyed out) but is not sent to the instances, pulled nor generated (ADR 0031) |
 | **media** | | | |
 | `media.type` | `srt` | `srt` | stream type; only SRT for now |
 | `media.path` | `direct` \| `media_server` | `direct` | where the stream comes from: the sender itself (default) or a media server (ADR 0011, 0017) |
@@ -143,12 +144,12 @@ One row per instance × source. No row = no right.
 | Field | Type | Notes |
 |---|---|---|
 | `instance_id`, `source_id` | text | key |
-| `position` | integer ≥ 1 | source order on the instance (gamepad switching); any number, unique per instance |
+| `position` | integer ≥ 1 or empty | source order on the instance (gamepad switching); any number, unique per instance; empty: routable from the Core, out of the gamepad cycle (ADR 0031) |
 | `decode` | boolean | set with `view` (Picture); the instance decodes the sources of its window only (ADR 0022) |
 | `view` | boolean | the operator may show it; implies `decode` (ADR 0002: only a decoded stream can be shown) |
 | `control` | boolean | the operator may drive it, only while it is shown; stands alone, can be set ahead (ADR 0021) |
 
-Checked on save: `view` ⇒ `decode`; `position` unique per instance. No
+Checked on save: `view` ⇒ `decode`; `position` unique per instance (several may be empty). No
 decoder count (ADR 0022): an instance may show any number of sources and
 decodes a window of them; the Nodes page shows what each node reports
 decoding, with a warning above `max_decoders` or `max_h264_decoders`.

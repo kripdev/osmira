@@ -232,6 +232,14 @@ Une PR par étape, système fonctionnel et CI verte après chacune.
   du flux après un rechargement de `mediamtx.yml`.
 - [ ] MediaMTX en service (Windows, systemd), installation séparée et
   facultative : son propre ADR.
+- [ ] Sources (demandé le 2026-12-14) :
+  - activer / désactiver une source (enable/disable) sans la supprimer,
+    ADR 0031 : Core, module OsmiraCam, interface (grisé partout) ;
+  - source sans position sur une instance (`-`) : routable depuis le Core,
+    hors du cycle de la manette (ADR 0031) ;
+  - Routing : un clic sur le nom d'une source ouvre son formulaire ;
+  - dupliquer une source depuis la liste ;
+  - colonne UMD dans la page Sources.
 
 ## Questions ouvertes
 - Origine des pertes SRT MediaMTX → Pi : trouvée le 2026-11-28, c'était le

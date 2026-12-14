@@ -35,6 +35,8 @@ by the Core when absent, `src-xxxxxx`, fixed; ADR 0023) and `label` (unique
 among sources, `409` otherwise; UMD text by default). Lists are sorted by label. `media.type`: stream
 type, `srt` only for now. A source with a driver (`control.driver` other than
 `none`) is a **camera** that can be driven.
+`enabled` (default `true`): a disabled source stays in the Core but is given
+to no instance, neither pulled nor generated (ADR 0031).
 
 How the stream arrives (ADR 0011, 0017): `path` = `direct` (from the sender,
 default; with `mode` `caller` | `listener`, `host`, `port`) or `media_server`
@@ -245,6 +247,13 @@ picture and encoding, and where it goes:
 
 - Only **enabled** instances are listed.
 - Per instance, the sources with `view`, sorted by `position` (the instance decodes a window of them, ADR 0022).
+- **Disabled sources** (ADR 0031) are left out; their ids go in
+  `disabled_sources` (those with `view` on this instance; left out of the
+  version while empty): an output choosing one shows NO SIGNAL. Their
+  pulled paths and test patterns are left out of the media server and
+  `osmirabars` configurations.
+- `position` may be `null`: routable, out of the gamepad cycle; such
+  sources come after the positioned ones, by label (ADR 0031).
 - **`control` block** (driver, address, credentials of the camera): only for
   the sources the instance may control and whose driver is not `none`;
   `null` otherwise. The instance drives the camera itself (ADR 0004).
@@ -287,8 +296,8 @@ outside the versioned configuration.
 - `GET /api/instances/{id}/outputs` → `[{"output": 1, "source_id": "cam2"}]`
   (`null`: no choice from the Core)
 - `PUT /api/instances/{id}/outputs/{output}/selection` with
-  `{"source_id": "cam2"}`: the instance needs the `view` right (`409`
-  otherwise); unknown output: `404`. Also sent by an agent after a switch on
+  `{"source_id": "cam2"}`: the instance needs the `view` right and the
+  source must be enabled (`409` otherwise); unknown output: `404`. Also sent by an agent after a switch on
   the gamepad (ADR 0016).
 - `GET /api/matrix` → the whole matrix for the interface:
 
