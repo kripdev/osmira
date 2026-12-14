@@ -5,7 +5,14 @@ kept without a source (black, NO SIGNAL), and its camera is no longer driven."""
 import pytest
 from conftest import FakeSpawner, cam, core_config, until
 from osmira_agent.core_client import CoreEvent
-from test_instance import FakeCore, FakePlayer, make_agent, start_camera, two_outputs
+from test_instance import (
+    PLAYER_STATUS,
+    FakeCore,
+    FakePlayer,
+    make_agent,
+    start_camera,
+    two_outputs,
+)
 from test_pilot import SwitchCore, agent_with_pilot, control_config
 
 from osmiracam import window
@@ -87,6 +94,29 @@ async def test_the_source_comes_back_when_enabled_again(settings):
 
     await until(lambda: cam(agent).shown_source(1) == "cam3")
     assert player.selects[-1] == cam(agent).assignment.index("cam3") + 1
+
+
+async def test_a_source_enabled_again_stays_loaded_while_it_decodes(settings):
+    """Bench 2026-12-14: the other output's switch moved the window around
+    what output 1 still showed (nothing) and emptied the input loading the
+    source; output 1 then switched to an empty input."""
+    player = FakePlayer()
+    core = FakeCore(with_disabled(two_outputs(core_config(CAMS)), "cam3"))
+    agent = make_agent(settings, core, FakeSpawner(), player)
+    await agent.refresh()
+    await agent.on_event(CoreEvent("select", {"output": 2, "source_id": "cam1"}))
+    await agent.on_event(CoreEvent("select", {"output": 1, "source_id": "cam3"}))
+    await until(lambda: cam(agent).shown_slots.get(1) == cam(agent)._blank)
+    player.status = {**PLAYER_STATUS, "cameras": []}  # nothing decoded yet
+    switched = len(player.output_selects)
+
+    core.config = two_outputs(core_config([*CAMS, ("cam3", 3, True)], "sha256:v2"))
+    await agent.on_event(CoreEvent("config_changed", {"version": "sha256:v2"}))
+
+    await until(lambda: len(player.output_selects) > switched)  # output 2 switched again
+    assert "cam3" in cam(agent).assignment  # still loading for output 1
+    player.status = PLAYER_STATUS  # decoded
+    await until(lambda: cam(agent).shown_source(1) == "cam3")
 
 
 async def test_disabling_the_shown_source_blanks_its_output_only(settings):
