@@ -20,10 +20,6 @@ Glossaire (à respecter partout : code, docs, interface, commits) :
 - Ne jamais utiliser « station » ni « poste » pour un node (une machine).
   « Poste cadreur » n'est qu'un libellé d'interface pour une instance OsmiraCam.
 - Le Core n'est pas un module.
-- Refonte ADR 0019 (une PR par étape) : `MediaServer` est devenu une
-  instance du module `mediamtx` (étape 5a), lue en direct par le Core ou par
-  l'agent de sa machine (étape 5b) ; « Media server » reste un libellé
-  d'interface.
 
 ## Langue et façon de travailler
 
@@ -47,29 +43,35 @@ Glossaire (à respecter partout : code, docs, interface, commits) :
 
 ## Règles d'architecture (ne pas enfreindre)
 
-- Les commandes PTZ vont **directement du Pi à la caméra**. Elles ne passent
-  jamais par OsmiraCore.
-- La vidéo va caméras → MediaMTX → Pi. Elle ne passe jamais par OsmiraCore.
-- OsmiraCore sert uniquement à la configuration, aux droits, au tally, à l'UMD,
-  au choix de la source affichée par sortie (matrice, ADR 0009 ; une source est
-  un flux reçu, caméra ou non, ADR 0017) et à la supervision (état des postes,
-  stats SRT lues dans MediaMTX, ADR 0010). Il peut être loin (VPS) : rien ne
-  doit **s'arrêter** s'il tombe (image, pilotage, bascule locale). Le Core
-  commande, le poste exécute.
-- Si OsmiraCore est injoignable, le Pi continue avec sa dernière configuration
-  enregistrée (image + pilotage caméra).
-- Communication Pi ↔ OsmiraCore : API REST + flux d'événements SSE. Le Pi initie
-  toujours la connexion. Pas de MQTT (voir ADR 0005).
+- Les commandes PTZ vont **directement du node à la caméra** (l'instance
+  OsmiraCam qui la pilote). Elles ne passent jamais par le Core.
+- La vidéo va émetteurs (caméras, mires…) → (MediaMTX) → node. Elle ne passe
+  jamais par le Core.
+- Le Core sert uniquement à la configuration, aux droits, au tally, à l'UMD,
+  au choix de la source affichée par sortie (matrice, ADR 0009 ; une source
+  est un flux reçu, caméra ou non, ADR 0017) et à la supervision (état des
+  nodes et des instances, stats SRT lues dans MediaMTX, ADR 0010). Il peut
+  être loin : rien ne doit **s'arrêter** s'il tombe (image, pilotage,
+  bascule locale). Le Core commande, l'instance exécute.
+- Si le Core est injoignable, l'agent garde sa dernière configuration
+  enregistrée et ses instances continuent (image + pilotage caméra).
+- Communication agent ↔ Core : API REST + flux d'événements SSE. L'agent
+  initie toujours la connexion. Pas de MQTT (ADR 0005).
+- Pas encore d'authentification : le Core, l'agent et le player restent sur
+  un réseau de confiance (réseau local ou VPN). Ne pas exposer le Core sur
+  Internet (décision du 2026-12-14).
 - Les commandes PTZ sont des vitesses : toute perte de manette, tout
   changement de caméra pilotée et tout arrêt de l'agent ou d'une instance
   doivent envoyer un **stop** à la caméra pilotée. Un agent tué brutalement
   ne peut plus rien envoyer, et rien ne le fait à sa place : un stop envoyé
   de l'extérieur couperait un autre opérateur (ADR 0026).
 - Les marques de caméras et les types de manettes sont des modules
-  interchangeables (pilotes, profils) : ajouter une marque ne doit pas toucher
-  au reste du code.
-- Le moteur vidéo (`osmiracam-player`, ex-`ptzview`, en C) est une boîte noire pilotée en HTTP local.
-  On le modifie rarement et seulement si nécessaire.
+  interchangeables (pilotes, profils) : ajouter une marque ne doit pas
+  toucher au reste du code.
+- L'agent ne connaît aucun module (interface `ModuleAdapter`). Le Core, lui,
+  connaît chaque module tant qu'il y en a 3 ou 4 (ADR 0032).
+- Le moteur vidéo (`osmiracam-player`, en C) est une boîte noire pilotée en
+  HTTP local. On le modifie rarement et seulement si nécessaire.
 - Avant de reproposer une piste, vérifier qu'elle n'a pas été écartée dans
   `docs/decisions/`.
 
@@ -183,7 +185,8 @@ docs/                      vision, architecture, decisions/ (ADR), mesures/, roa
   `refactor:`, `test:`, `ci:`, `chore:`.
 - Aucun secret dans git (identifiants caméras, jetons des Pi) : fichier
   `.example` versionné, vrai fichier dans `.gitignore`.
-- Quand une décision change, mettre à jour ou ajouter un ADR dans la même PR.
+- Quand une décision change, écrire un nouvel ADR dans la même PR (un ADR
+  accepté ne change pas sur le fond, voir `docs/decisions/README.md`).
 - Les résultats de tests sur le matériel vont dans `docs/mesures/`.
 
 ## Matériel de référence

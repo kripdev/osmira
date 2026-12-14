@@ -38,7 +38,8 @@ second migration. The agent already has its service (ADR 0026).
    `/var/lib/osmira-core`; in Docker it becomes one volume.
 5. **Backup at each update**: the service is stopped, the database copied
    with SQLite's backup API to `backups/osmiracore-<date>.db` (the 5 newest
-   kept), then the new version starts and migrates it.
+   kept), then the new version starts on it. No migrations: when the model
+   changes, the database is recreated (ADR 0008).
 6. **Until the package: `core/linux/install.sh`** (`install`, `update`,
    `uninstall`, `status`), run from a copy of the repository (`git archive`
    of `main` sent to the server; no git nor GitHub access there);
@@ -63,8 +64,8 @@ second migration. The agent already has its service (ADR 0026).
   both.
 - **`git clone` on the server**: easy updates, but the server needs access
   to the repository, and it leads away from the package.
-- **No backup, by hand**: an update may migrate the database; a failed
-  migration must be undone without having thought of it before.
+- **No backup, by hand**: an update may need a database recreated; the old
+  one must be at hand without having thought of it before.
 
 ## Consequences
 - The dev Core moves from `~/osmira/core` to the service, its database

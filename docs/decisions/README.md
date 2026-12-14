@@ -13,8 +13,13 @@ Pourquoi c'est utile :
 
 Règles :
 - un fichier par décision, numéroté : `0001-titre-court.md` ;
-- statut : `Proposé`, `Accepté`, `Remplacé par 00XX`, `Abandonné` ;
-- une page maximum ; on ne réécrit pas un ADR accepté, on en crée un nouveau.
+- statut : `Proposé`, `Accepté`, `Remplacé par 00XX`, `Remplacé en partie
+  par 00XX`, `Abandonné` ;
+- court ; le détail va dans la doc (`architecture.md`, `pilotage.md`…) ;
+- un ADR accepté ne change plus sur le fond : une décision qui change fait un
+  nouvel ADR, et l'ancien reçoit seulement une ligne de renvoi en tête. En
+  place, seulement des corrections : liens, coquilles, statut, renvoi,
+  erreur de fait.
 
 ## Index
 
@@ -38,7 +43,7 @@ Règles :
 | [0016](0016-manette-dualshock4.md) | Manette DualShock 4 : mappage, retour et bascule | Accepté |
 | [0017](0017-sources.md) | Sources instead of cameras (stream type, via, controllable source) | Accepted |
 | [0018](0018-declarative-drivers.md) | Declarative camera drivers stored in the Core (HTTP engine) | Superseded by 0024 |
-| [0019](0019-nodes-agents-modules-instances.md) | Nodes, agent, modules, instances (one generic agent per node, module adapters) | Accepted |
+| [0019](0019-nodes-agents-modules-instances.md) | Nodes, agent, modules, instances (one generic agent per node, module adapters) | Accepted, partly superseded by 0032 |
 | [0020](0020-h264-decoding.md) | H.264 sources decoded in hardware by the player (`h264_v4l2m2m`), limit per node | Accepted |
 | [0021](0021-control-right-on-its-own.md) | The control right stands on its own (set ahead; acts only on the shown source) | Accepted |
 | [0022](0022-decoding-window.md) | Decoding window: many sources per operator, three decoded (amends 0002) | Accepted |
@@ -51,6 +56,7 @@ Règles :
 | [0029](0029-osmirabars-test-patterns.md) | Module `osmirabars`: test patterns made by FFmpeg, each one a generated source (`generator` block), published to MediaMTX or direct SRT listener | Accepted |
 | [0030](0030-player-screen-hotplug.md) | Player: screens followed live through kernel hotplug events, output released on unplug, start without a screen, `connector = auto` = fixed port, missing mode refused and reported | Accepted |
 | [0031](0031-disabled-and-unpositioned-sources.md) | Disabled sources (kept, greyed out, given to no instance, not pulled nor generated, NO SIGNAL on outputs showing them); sources without a position (routable, out of the gamepad cycle); source name in Routing opens its form | Accepted |
+| [0032](0032-core-knows-its-modules.md) | The Core knows each module while there are three or four; the agent stays generic; a module contract on the Core side before OsmiraView (partly supersedes 0019) | Accepted |
 
 ## Modèle
 

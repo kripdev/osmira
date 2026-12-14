@@ -166,3 +166,6 @@ module will `POST /api/tally`).
 - **Decoding capacity**: 4 streams 1080p50 per Pi 4; probably 5–6 in 25p,
   then limited by CMA (see measurements).
 - **Network**: the node must reach MediaMTX *and* the camera network.
+- **No authentication yet**: the Core API (camera passwords included), the
+  agent and the player API answer anyone who reaches them. The Core stays on
+  a trusted network (LAN or VPN), never exposed on the Internet (2026-12-14).

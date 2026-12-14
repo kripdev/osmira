@@ -1,6 +1,6 @@
 # Pilotage des caméras (PTZ)
 
-Conception du pilotage des caméras depuis un poste OsmiraCam. Décision :
+Conception du pilotage des caméras depuis une instance OsmiraCam. Décision :
 ADR 0015 (complète 0004 et 0006) et ADR 0016 (manette DualShock 4). Ce
 document sert de référence pour les PR de l'étape 4 (voir `roadmap.md`).
 
@@ -17,11 +17,11 @@ document sert de référence pour les PR de l'étape 4 (voir `roadmap.md`).
   caméra, car les commandes sont des vitesses.
 
 Règles reprises des ADR existants :
-- les commandes vont **directement du Pi à la caméra**, jamais par le Core
+- les commandes vont **directement du node à la caméra**, jamais par le Core
   (ADR 0004) ;
-- les périphériques sont **branchés sur le Pi** (USB, ou réseau vers le Pi) ;
+- les périphériques sont **branchés sur le node** (USB, ou réseau vers le node) ;
 - le Core fournit droits, paramètres de contrôle et profils ; s'il est
-  injoignable, le poste continue avec les derniers connus.
+  injoignable, l'instance continue avec les derniers connus.
 
 ## Les quatre couches de l'agent
 
@@ -102,9 +102,9 @@ pas sur le rythme des événements (voir Sûreté).
 ### 2. Mappage (`mapping.py`)
 
 Un **profil** traduit les événements en actions. Les profils forment une
-**bibliothèque** dans le Core (page Profiles, `/api/input-profiles`), et
-chaque poste en choisit un, avec la sortie suivie par sa manette (page
-Stations, `/api/stations/{id}/control`) ; sans choix, l'agent garde son
+**bibliothèque** dans le Core (page Drivers, `/api/input-profiles`), et
+chaque instance en choisit un, avec la sortie suivie par sa manette (page
+Nodes, `/api/instances/{id}/control`) ; sans choix, l'agent garde son
 profil intégré (ADR 0016). Ils
 s'éditent sur un **dessin de la manette** : on clique sur un contrôle, puis
 on lui choisit une fonction.
@@ -190,10 +190,10 @@ tout le JSON ; profil DS4 intégré : `control/profiles.py`) :
 Une action ne porte qu'**un** axe : deux périphériques peuvent ainsi piloter
 des axes différents en même temps, la dernière commande gagnant axe par axe.
 
-**Bascule à la manette** : la caméra change tout de suite sur le poste, puis
-le poste le signale au Core pour que la matrice montre le vrai choix (la
+**Bascule à la manette** : la caméra change tout de suite sur l'instance, puis
+l'instance le signale au Core pour que la matrice montre le vrai choix (la
 dernière commande gagne, ADR 0009). La bascule marche même si le Core est
-injoignable. Le réglage du poste dans le Core dit **quelle sortie vidéo**
+injoignable. Le réglage de l'instance dans le Core dit **quelle sortie vidéo**
 suit la manette.
 
 La liste s'allongera (iris, gain, balance des blancs…). Une action qu'un
@@ -204,7 +204,7 @@ capacités.
 
 Le cœur, sans aucun matériel, donc entièrement testable avec `fake` :
 - tient la **caméra pilotée** : par défaut la caméra affichée sur la sortie
-  du poste (« caméra affichée » et « caméra pilotée » restent deux notions
+  de l'instance (« caméra affichée » et « caméra pilotée » restent deux notions
   distinctes) ; refuse une caméra sans droit `control` ;
 - **fusionne** plusieurs périphériques : la dernière commande gagne, axe par
   axe ;
@@ -265,16 +265,16 @@ dans `control.options`.
 
 ## Liste des pilotes dans le Core (catalogue remonté)
 
-Les pilotes sont du code de l'agent. C'est donc **le poste qui annonce** ce
+Les pilotes sont du code de l'agent. C'est donc **le node qui annonce** ce
 qu'il sait faire :
 1. l'agent ajoute à son signal de vie (`POST /status`) son **catalogue** :
    pilotes (nom, libellé, capacités, options) et types d'entrée connus ;
-2. le Core garde le **dernier catalogue connu** de chaque poste, enregistré
-   en base, donc encore disponible quand les postes sont éteints ;
+2. le Core garde le **dernier catalogue connu** de chaque node, enregistré
+   en base, donc encore disponible quand les nodes sont éteints ;
 3. la page Sources propose dans un **menu** les pilotes connus (union des
-   postes), et le formulaire d'options suit le pilote choisi ;
-4. le Core **signale** une caméra dont le pilote est inconnu d'un poste qui a
-   le droit `control` sur elle (agent pas à jour).
+   nodes), et le formulaire d'options suit le pilote choisi ;
+4. le Core **signale** une caméra dont le pilote est inconnu du node d'une
+   instance qui a le droit `control` sur elle (agent pas à jour).
 
 Ajouter une marque se fait donc dans l'agent seulement : le Core la découvre
 au signal de vie suivant.
@@ -287,18 +287,18 @@ module, et un test vérifie que les deux listes sont identiques. Ajouter une
 marque : la décrire dans `osmira-drivers`, écrire son code dans OsmiraCam.
 
 Fait (D2) : le catalogue part à chaque signal de vie (environ 4 Ko) ; table
-`station_catalog`, `GET /api/catalog` et `GET /api/stations/{id}/catalog`
+`node_catalog`, `GET /api/catalog` et `GET /api/nodes/{id}/catalog`
 (`api.md`). Les options sont vérifiées d'après la description du pilote quand
-il est connu ; un pilote qu'aucun poste n'a annoncé garde ses options en JSON
+il est connu ; un pilote qu'aucun node n'a annoncé garde ses options en JSON
 libre. Depuis l'ADR 0024, les modèles de manette (input drivers : contrôles,
 codes, profil par défaut) sont décrits dans `osmira-drivers`, comme les
 pilotes de caméra ; le Core ne garde que le dessin
 (`core/src/osmiracore/gamepads/`).
 
-## Configuration reçue par le poste
+## Configuration reçue par le node
 
-La configuration du poste (`GET /config`) s'enrichit pour les caméras où il a
-le droit `control` (et seulement celles-là, identifiants compris) :
+La configuration du node (`GET /config`) s'enrichit, pour chaque instance,
+des caméras où elle a le droit `control` (et seulement celles-là, identifiants compris) :
 
 ```json
 "control": {"driver": "panasonic_aw", "host": "192.168.105.51", "port": 80,
@@ -319,9 +319,9 @@ repli « première caméra visible » compris) ; une caméra sans droit
 `control` n'est pas pilotée (barre orange).
 
 Bascule à la manette (`select_source`) : caméra précédente / suivante parmi
-les caméras visibles du poste, dans l'ordre des positions, **en boucle** ;
+les caméras visibles de l'instance, dans l'ordre des positions, **en boucle** ;
 « n° » = n-ième caméra visible. L'image bascule tout de suite, puis le
-choix est envoyé au Core (`PUT /api/stations/{id}/outputs/{n}/selection`).
+choix est envoyé au Core (`PUT /api/instances/{id}/outputs/{n}/selection`).
 Core injoignable : le choix attend, part dès son retour, et l'événement
 `state` de la reconnexion ne l'écrase pas (la dernière commande gagne,
 ADR 0016). Un choix refusé par le Core est abandonné (le Core renvoie le
@@ -347,7 +347,7 @@ montrer les ignore. `control/feedback.py` décide quoi montrer ; le module
   Ordre de priorité (choix de l'opérateur, 2026-11-29) : orange, puis rouge,
   puis vert, puis bleu. Une panne de pilotage masque donc le tally sur la
   manette ; la bordure de l'écran reste rouge. Seul compte le tally de la
-  caméra **pilotée**, pas celui des autres caméras du poste. Un changement de
+  caméra **pilotée**, pas celui des autres caméras de l'instance. Un changement de
   tally met la barre à jour aussitôt (sans attendre les 0,25 s).
 
   État recalculé toutes les 0,25 s et à chaque nouvelle manette, envoyé

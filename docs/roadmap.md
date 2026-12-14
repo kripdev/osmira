@@ -172,7 +172,10 @@ Une PR par étape, système fonctionnel et CI verte après chacune.
   « Used by » en identifiants).
 - [ ] Pilote VISCA over IP (multi-marques, focus en vitesse sur la FR7).
 - [ ] Pupitre du fabricant (AW-RP150…) : comme entrée d'Osmira ou en cohabitation.
-- [ ] Modules de tally (mélangeur…).
+- [ ] Modules de tally (mélangeur…). Avant : `bus.sync` ciblé (ne recalculer
+  que les nodes concernés) ; `POST /api/tally` mesuré à 112 ms pour 60 nodes
+  (audit du 2026-12-14), et la quarantaine d'appels à `bus.sync` est écrite
+  à la main.
 - [ ] Module de mires et signaux de test `osmirabars` (ADR 0029) :
   (1) installateurs à plusieurs modules par node [x] ; (2) module (FFmpeg,
   catalogue des encodeurs, statut par mire) [x] ; (3) chemins publiés dans
@@ -200,6 +203,9 @@ Une PR par étape, système fonctionnel et CI verte après chacune.
 - [x] Core de dev passé en service (reprise de sa base, reboot) :
   `mesures/2026-12-13-core-systemd-service.md`.
 - [ ] Paquets `.deb` (agent arm64 et amd64, Core) avec la même disposition.
+  Avant (et avant le `.msi`) : une version commune à tout le dépôt, tags
+  `v*`, version de chaque node affichée sur la page Nodes ; aujourd'hui tout
+  est en 0.1.0 (mediamtx 0.3.0), sans tag (audit du 2026-12-14).
 - [ ] Mesurer l'UE150 sans stop (agent tué pendant un panoramique lent).
 - [ ] Déploiement : Docker pour le Core (mêmes variables `core.env`, volume
   `/var/lib/osmira-core`, ADR 0028), CD.

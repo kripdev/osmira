@@ -100,8 +100,9 @@ Then through the agent on panelTest:
 - [ ] UE150 with "User auth" on: Digest works for control (open question).
 
 ## 4. Older open tests (roadmap)
-- [ ] **Two screens** on the two HDMI outputs of the Pi 4 (`outputs = 2`,
+- [x] **Two screens** on the two HDMI outputs of the Pi 4 (`outputs = 2`,
       one source per output, matrix columns `out 1` / `out 2`).
+      2026-12-07: both in 1920x1080@50 (roadmap, ADR 0030).
 - [ ] **Endurance ≥ 30 min** with the VPN on the site router: SRT loss
       (~0.3 % expected), `dropped` / `belated` at SRT latency **20 vs 40 ms**,
       free CMA over time, no stream stall.
