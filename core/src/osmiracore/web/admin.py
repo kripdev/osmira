@@ -3,7 +3,7 @@
 import time
 from typing import Annotated
 
-from fastapi import APIRouter, Form, Request, status
+from fastapi import APIRouter, Form, Query, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
@@ -33,7 +33,7 @@ from osmiracore.web.forms import (
     preview_source,
 )
 from osmiracore.web.node_groups import node_groups
-from osmiracore.web.templating import TEMPLATES
+from osmiracore.web.templating import TEMPLATES, back_to, next_query
 
 router = APIRouter(include_in_schema=False)
 
@@ -47,6 +47,11 @@ def _messages(exc: Exception) -> list[str]:
 def _done(url: str) -> RedirectResponse:
     # 303: the browser follows with a GET (no "resend the form?" on reload).
     return RedirectResponse(url, status_code=status.HTTP_303_SEE_OTHER)
+
+
+# `?next=/routing`: page to go back to after a form (web.templating.BACK_PAGES).
+NextDep = Annotated[str | None, Query(alias="next")]
+SOURCES_PAGE = ("/sources", "Sources")
 
 
 # --- sources ------------------------------------------------------------------
@@ -147,13 +152,21 @@ def source_create(
 
 
 @router.get("/sources/{source_id}")
-def source_edit(request: Request, session: SessionDep, source_id: str) -> Response:
+def source_edit(
+    request: Request, session: SessionDep, source_id: str, next_url: NextDep = None
+) -> Response:
     source = sources.get_source(session, source_id)
     if source.generator is not None:  # a test pattern: its own form (ADR 0029)
-        return _done(f"/osmirabars/{source.generator.instance_id}/patterns/{source_id}")
+        pattern = f"/osmirabars/{source.generator.instance_id}/patterns/{source_id}"
+        return _done(pattern + next_query(next_url))
     form = SourceForm.from_source(source)
     return _source_form(
-        request, session, form, is_new=False, password_set=bool(source.control_password)
+        request,
+        session,
+        form,
+        is_new=False,
+        password_set=bool(source.control_password),
+        next_url=next_url,
     )
 
 
@@ -165,6 +178,7 @@ def source_update(
     collector: CollectorDep,
     source_id: str,
     form: Annotated[SourceForm, Form()],
+    next_url: NextDep = None,
 ) -> Response:
     form.id = source_id  # the identifier cannot change
     try:
@@ -181,16 +195,19 @@ def source_update(
             is_new=False,
             password_set=bool(source.control_password),
             errors=_messages(exc),
+            next_url=next_url,
         )
     bus.sync(session)
-    return _done("/sources")
+    return _done(back_to(next_url, SOURCES_PAGE)[0])
 
 
 @router.post("/sources/{source_id}/delete")
-def source_delete(session: SessionDep, bus: BusDep, source_id: str) -> RedirectResponse:
+def source_delete(
+    session: SessionDep, bus: BusDep, source_id: str, next_url: NextDep = None
+) -> RedirectResponse:
     sources.delete_source(session, source_id)
     bus.sync(session)
-    return _done("/sources")
+    return _done(back_to(next_url, SOURCES_PAGE)[0])
 
 
 def _driver(session: Session, form: SourceForm) -> DriverInfo | None:
@@ -227,6 +244,7 @@ def _source_form(
     is_new: bool,
     password_set: bool = False,
     errors: list[str] | None = None,
+    next_url: str | None = None,
 ) -> HTMLResponse:
     # Edit: confirmations, from the source as stored (not as typed).
     stored = None if is_new else sources.get_source(session, form.id)
@@ -242,6 +260,8 @@ def _source_form(
             "stored": stored,
             "delete_message": sources.delete_message(session, stored) if stored else "",
             "pull_note": sources.pull_removal_note(session, stored) if stored else None,
+            "back": back_to(next_url, SOURCES_PAGE),
+            "next_query": next_query(next_url),
             **_path_context(session, form),
             **_control_context(session, form),
         },

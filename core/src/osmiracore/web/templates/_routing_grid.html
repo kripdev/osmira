@@ -58,7 +58,7 @@
         {% for source in matrix.sources %}
         <tr>
           <th scope="row">
-            <span class="os-routing__name" title="{{ source.source_id }}">{{ source.label }}{{ ui.tally_dot(tallies.get(source.source_id)) }}</span>
+            <a class="os-routing__name" href="/sources/{{ source.source_id }}?next=/routing" title="{{ source.source_id }}">{{ source.label }}{{ ui.tally_dot(tallies.get(source.source_id)) }}</a>
           </th>
           {% for dest in matrix.destinations %}
             {% set state = dest.cells.get(source.source_id, "forbidden") %}

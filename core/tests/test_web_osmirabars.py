@@ -166,6 +166,22 @@ def test_delete_a_pattern(bars):
     assert generated(bars) == []
 
 
+def test_a_pattern_opened_from_routing_goes_back_there(bars):
+    bars.post("/api/sources", json=published("src-a", "bars1"))
+    response = bars.get("/sources/src-a?next=/routing", follow_redirects=False)
+    assert response.headers["location"] == "/osmirabars/gen/patterns/src-a?next=/routing"
+    html = bars.get("/osmirabars/gen/patterns/src-a?next=/routing").text
+    assert 'href="/routing">← Routing</a>' in html
+    assert 'action="/osmirabars/gen/patterns/src-a/delete?next=/routing"' in html
+
+    url = "/osmirabars/gen/patterns/src-a?next=/routing"
+    response = bars.post(url, data=pattern_form(), follow_redirects=False)
+    assert (response.status_code, response.headers["location"]) == (303, "/routing")
+    # Without it, back to the instance page as before.
+    html = bars.get("/osmirabars/gen/patterns/src-a").text
+    assert 'href="/osmirabars/gen">← Bars</a>' in html
+
+
 def test_a_pattern_of_another_instance_is_not_found(bars):
     bars.post(
         "/api/instances",

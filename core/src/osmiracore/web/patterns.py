@@ -4,7 +4,7 @@ patterns, each one a generated source made by the instance."""
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import APIRouter, Form, Request, status
+from fastapi import APIRouter, Form, Query, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
@@ -15,13 +15,16 @@ from osmiracore.services import catalog, instances, labels, mediamtx, nodes, osm
 from osmiracore.services import status as heartbeat
 from osmiracore.services.errors import ConflictError, InvalidError, NotFoundError
 from osmiracore.web.forms import FormError, InstanceForm, PatternForm
-from osmiracore.web.templating import TEMPLATES
+from osmiracore.web.templating import TEMPLATES, back_to, next_query
 
 router = APIRouter(include_in_schema=False)
 
 FormErrors = (FormError, ConflictError, InvalidError, NotFoundError)
 
 CODECS = (("hevc", "HEVC"), ("h264", "H.264"))
+
+# `?next=/routing`: page to go back to after a form (web.templating.BACK_PAGES).
+NextDep = Annotated[str | None, Query(alias="next")]
 
 
 def _messages(exc: Exception) -> list[str]:
@@ -240,11 +243,16 @@ def pattern_create(
 
 @router.get("/osmirabars/{instance_id}/patterns/{source_id}")
 def pattern_edit(
-    request: Request, session: SessionDep, instance_id: str, source_id: str
+    request: Request,
+    session: SessionDep,
+    instance_id: str,
+    source_id: str,
+    next_url: NextDep = None,
 ) -> HTMLResponse:
     instance = osmirabars.get_generator_instance(session, instance_id)
     source = _pattern(session, instance, source_id)
-    return _pattern_form(request, session, instance, PatternForm.from_source(source), source)
+    form = PatternForm.from_source(source)
+    return _pattern_form(request, session, instance, form, source, next_url=next_url)
 
 
 @router.post("/osmirabars/{instance_id}/patterns/{source_id}")
@@ -256,6 +264,7 @@ def pattern_update(
     instance_id: str,
     source_id: str,
     form: Annotated[PatternForm, Form()],
+    next_url: NextDep = None,
 ) -> Response:
     instance = osmirabars.get_generator_instance(session, instance_id)
     source = _pattern(session, instance, source_id)
@@ -267,20 +276,26 @@ def pattern_update(
     except FormErrors as exc:
         session.rollback()
         source = _pattern(session, instance, source_id)
-        return _pattern_form(request, session, instance, form, source, _messages(exc))
+        return _pattern_form(
+            request, session, instance, form, source, _messages(exc), next_url=next_url
+        )
     bus.sync(session)
-    return _done(f"/osmirabars/{instance_id}")
+    return _done(back_to(next_url, _instance_page_link(instance))[0])
 
 
 @router.post("/osmirabars/{instance_id}/patterns/{source_id}/delete")
 def pattern_delete(
-    session: SessionDep, bus: BusDep, instance_id: str, source_id: str
+    session: SessionDep, bus: BusDep, instance_id: str, source_id: str, next_url: NextDep = None
 ) -> RedirectResponse:
     instance = osmirabars.get_generator_instance(session, instance_id)
     _pattern(session, instance, source_id)
     sources.delete_source(session, source_id)
     bus.sync(session)
-    return _done(f"/osmirabars/{instance_id}")
+    return _done(back_to(next_url, _instance_page_link(instance))[0])
+
+
+def _instance_page_link(instance: Instance) -> tuple[str, str]:
+    return f"/osmirabars/{instance.id}", instance.label
 
 
 def _pattern(session: Session, instance: Instance, source_id: str) -> Source:
@@ -297,6 +312,7 @@ def _pattern_form(
     form: PatternForm,
     stored: Source | None,
     errors: list[str] | None = None,
+    next_url: str | None = None,
 ) -> HTMLResponse:
     # Only media servers read by an agent keep a published path (ADR 0029).
     servers = [s for s in mediamtx.list_servers(session) if s.node_id is not None]
@@ -314,6 +330,8 @@ def _pattern_form(
             "ffmpeg": _ffmpeg(session, instance),
             "errors": errors or [],
             "delete_message": sources.delete_message(session, stored) if stored else "",
+            "back": back_to(next_url, _instance_page_link(instance)),
+            "next_query": next_query(next_url),
         },
         status_code=422 if errors else 200,
     )

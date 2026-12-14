@@ -149,6 +149,30 @@ def test_unknown_source_page_is_404(client):
     assert client.get("/sources/nope").status_code == 404
 
 
+def test_source_form_opened_from_routing_goes_back_there(client):
+    client.post("/sources/new", data=SOURCE_FORM)
+    html = client.get("/sources/cam1?next=/routing").text
+    assert '<a class="os-btn os-btn--ghost os-btn--sm" href="/routing">← Routing</a>' in html
+    assert '<a class="os-btn os-btn--secondary" href="/routing">Cancel</a>' in html
+    assert 'action="/sources/cam1/delete?next=/routing"' in html
+
+    response = client.post("/sources/cam1?next=/routing", data=SOURCE_FORM, follow_redirects=False)
+    assert (response.status_code, response.headers["location"]) == (303, "/routing")
+    response = client.post("/sources/cam1/delete?next=/routing", follow_redirects=False)
+    assert (response.status_code, response.headers["location"]) == (303, "/routing")
+
+
+def test_source_form_ignores_an_unknown_next_page(client):
+    """Only known pages: a link must not send the browser anywhere."""
+    client.post("/sources/new", data=SOURCE_FORM)
+    html = client.get("/sources/cam1?next=https://example.com").text
+    assert "example.com" not in html and 'href="/sources">← Sources</a>' in html
+    response = client.post(
+        "/sources/cam1?next=//example.com", data=SOURCE_FORM, follow_redirects=False
+    )
+    assert response.headers["location"] == "/sources"
+
+
 # --- nodes and instances --------------------------------------------------------
 
 NODE = {"id": "panelTest", "label": "Pi 1", "max_decoders": 4, "outputs": 2}

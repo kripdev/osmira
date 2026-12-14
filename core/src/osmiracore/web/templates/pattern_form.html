@@ -3,7 +3,7 @@
 {% set title = "Add test pattern" if is_new else form.label or form.id %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<a class="os-btn os-btn--ghost os-btn--sm" href="/osmirabars/{{ instance.id }}">← {{ instance.label }}</a>
+<a class="os-btn os-btn--ghost os-btn--sm" href="{{ back[0] }}">← {{ back[1] }}</a>
 <header class="os-page-header">
   <div><h1 class="os-page-header__title"{% if not is_new %} title="{{ form.id }}"{% endif %}>{{ title }}</h1></div>
 </header>
@@ -114,14 +114,14 @@
 
   <div class="os-form__actions">
     <button type="submit" class="os-btn os-btn--primary">{{ "Create" if is_new else "Save" }}</button>
-    <a class="os-btn os-btn--secondary" href="/osmirabars/{{ instance.id }}">Cancel</a>
+    <a class="os-btn os-btn--secondary" href="{{ back[0] }}">Cancel</a>
   </div>
 </form>
 
 {% if not is_new %}
 <section class="os-panel">
   <div class="os-panel__header"><h2 class="os-panel__title">Delete this test pattern</h2></div>
-  <form method="post" action="/osmirabars/{{ instance.id }}/patterns/{{ form.id }}/delete" class="os-panel__body"
+  <form method="post" action="/osmirabars/{{ instance.id }}/patterns/{{ form.id }}/delete{{ next_query }}" class="os-panel__body"
         data-confirm="{{ delete_message }}" onsubmit="return confirm(this.dataset.confirm)">
     <button type="submit" class="os-btn os-btn--danger">Delete test pattern</button>
   </form>

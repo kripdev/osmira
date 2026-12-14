@@ -28,6 +28,24 @@ def static_url(name: str) -> str:
 TEMPLATES.env.globals["static_url"] = static_url
 
 
+# Pages a form may go back to (`?next=`), with the text of the back link.
+# Only these: a free URL would let a link send the browser anywhere.
+BACK_PAGES = {"/routing": "Routing"}
+
+
+def back_to(next_url: str | None, default: tuple[str, str]) -> tuple[str, str]:
+    """(URL, label) of the page to go back to after a form: `next_url` if it
+    is one of BACK_PAGES, else `default`."""
+    if next_url in BACK_PAGES:
+        return next_url, BACK_PAGES[next_url]
+    return default
+
+
+def next_query(next_url: str | None) -> str:
+    """`?next=<page>` to keep the way back on a link, or "" (unknown page)."""
+    return f"?next={next_url}" if next_url in BACK_PAGES else ""
+
+
 def ago(seconds: float | None) -> str:
     """12 s ago, 5 min ago, 3 h ago, 2 d ago."""
     if seconds is None:
