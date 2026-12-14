@@ -113,6 +113,14 @@ static AVCodecContext *open_decoder(struct cam *c, AVStream *st)
 static void publish_frame(struct cam *c, AVFrame *frm)
 {
     pthread_mutex_lock(&g.lock);
+    if (c->reload) {
+        /* The URL (or latency) changed and this thread has not reconnected
+           yet: a frame still decoded from the old source would come back as
+           this input's picture after POST /input/N dropped it. */
+        pthread_mutex_unlock(&g.lock);
+        av_frame_unref(frm);
+        return;
+    }
     if (!c->latest)
         c->latest = av_frame_alloc();
     else
