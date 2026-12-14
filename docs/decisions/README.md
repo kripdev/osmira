@@ -50,6 +50,7 @@ Règles :
 | [0028](0028-core-systemd-service.md) | The Core as a systemd service (`osmira-core`, user `osmira`), settings in environment variables, one data folder: the layout of the future .deb and Docker image | Accepted |
 | [0029](0029-osmirabars-test-patterns.md) | Module `osmirabars`: test patterns made by FFmpeg, each one a generated source (`generator` block), published to MediaMTX or direct SRT listener | Accepted |
 | [0030](0030-player-screen-hotplug.md) | Player: screens followed live through kernel hotplug events, output released on unplug, start without a screen, `connector = auto` = fixed port, missing mode refused and reported | Accepted |
+| [0031](0031-disabled-and-unpositioned-sources.md) | Disabled sources (kept, greyed out, given to no instance, not pulled nor generated, NO SIGNAL on outputs showing them); sources without a position (routable, out of the gamepad cycle); source name in Routing opens its form | Accepted |
 
 ## Modèle
 
