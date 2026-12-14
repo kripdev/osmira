@@ -53,9 +53,9 @@ struct kms_out {
     drmModeModeInfo mode;
     uint32_t mode_blob;
     uint32_t conn_crtc_prop, crtc_mode_prop, crtc_active_prop;
-    int vp, op;                    /* indices dans kd.pl[] des plans vidéo / OSD */
-    int disable_pending[2];        /* plans à désactiver au prochain commit (ancien OSD,
-                                      ancien plan vidéo), -1 sinon */
+    int vp, op;                    /* indexes in kd.pl[] of the video / OSD planes */
+    int disable_pending[2];        /* planes to switch off at the next commit (old OSD,
+                                      old video plane), -1 otherwise */
     bool video_ok, osd_force;
     uint32_t vfmt;                 /* fourcc and modifier the video plane was picked for */
     uint64_t vmod;
@@ -72,12 +72,12 @@ void kms_plane_disable(drmModeAtomicReq *r, const struct plane_info *p);
 void kms_set_osd(drmModeAtomicReq *r, const struct kms_out *o, int op, uint32_t fb);
 void kms_set_video(drmModeAtomicReq *r, const struct kms_out *o, int vp, uint32_t fb,
                    const AVFrame *f);
-/* crée un framebuffer DRM à partir d'une image DRM PRIME (zéro copie) */
+/* make a DRM framebuffer from a DRM PRIME frame (zero copy) */
 int fb_from_frame(const AVFrame *f, uint32_t *fb);
 /* fourcc and modifier of a DRM PRIME frame (NV12 SAND for HEVC, YUV420 for H.264) */
 void frame_format(const AVFrame *f, uint32_t *fmt, uint64_t *mod);
-/* au premier affichage, et quand le format des images change : cherche (TEST_ONLY)
- * une paire de plans vidéo/OSD acceptée, le plan vidéo actuel d'abord */
+/* at the first display, and when the frame format changes: look for (TEST_ONLY)
+ * an accepted pair of video/OSD planes, the current video plane first */
 int kms_pick_planes(struct kms_out *o, uint32_t fb, const AVFrame *f);
 
 #endif

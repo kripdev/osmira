@@ -130,7 +130,7 @@ int load_config(const char *path)
     char line[1024], sect[32] = "";
     int ln = 0, last_cam = 0, last_out = 0;
     if (!f) {
-        logm("config : impossible d'ouvrir %s : %s", path, strerror(errno));
+        logm("config: cannot open %s: %s", path, strerror(errno));
         return -1;
     }
     while (fgets(line, sizeof line, f)) {
@@ -147,7 +147,7 @@ int load_config(const char *path)
         }
         char *eq = strchr(s, '=');
         if (!eq) {
-            logm("config:%d : ligne ignorée", ln);
+            logm("config:%d: line ignored", ln);
             continue;
         }
         *eq = 0;
@@ -155,13 +155,13 @@ int load_config(const char *path)
         unquote(v);
         if (!strcmp(sect, "general")) {
             if (set_general(k, v) < 0)
-                logm("config:%d : clé inconnue « %s »", ln, k);
+                logm("config:%d: unknown key \"%s\"", ln, k);
         } else if (output_section(sect)) {
             int n = output_section(sect);
             if (n > last_out)
                 last_out = n;
             if (set_output(&g.cfg.out[n - 1], k, v) < 0)
-                logm("config:%d : clé inconnue « %s »", ln, k);
+                logm("config:%d: unknown key \"%s\"", ln, k);
         } else if (cam_section(sect)) {
             int n = cam_section(sect);
             struct cam *c = &g.cam[n - 1];
@@ -176,32 +176,32 @@ int load_config(const char *path)
             else if (!strcmp(k, "tally")) {
                 int t = parse_tally(v);
                 if (t < 0)
-                    logm("config:%d : tally « %s » invalide (off/pvw/pgm)", ln, v);
+                    logm("config:%d: invalid tally \"%s\" (off/pvw/pgm)", ln, v);
                 else
                     c->tally = t;
             } else
-                logm("config:%d : clé inconnue « %s »", ln, k);
+                logm("config:%d: unknown key \"%s\"", ln, k);
         } else
-            logm("config:%d : section inconnue [%s]", ln, sect);
+            logm("config:%d: unknown section [%s]", ln, sect);
     }
     fclose(f);
     if (g.cfg.cameras < 1 || g.cfg.cameras > MAX_CAMS) {
         int n = g.cfg.cameras < 1 ? 1 : MAX_CAMS;
-        logm("config : cameras = %d hors limites (1 à %d) : %d entrées", g.cfg.cameras, MAX_CAMS,
+        logm("config: cameras = %d out of range (1 to %d): %d inputs", g.cfg.cameras, MAX_CAMS,
              n);
         g.cfg.cameras = n;
     }
     if (last_cam > g.cfg.cameras)
-        logm("config : sections [cam%d] à [cam%d] ignorées (cameras = %d)", g.cfg.cameras + 1,
+        logm("config: sections [cam%d] to [cam%d] ignored (cameras = %d)", g.cfg.cameras + 1,
              last_cam, g.cfg.cameras);
     if (g.cfg.outputs < 1 || g.cfg.outputs > MAX_OUTPUTS) {
         int n = g.cfg.outputs < 1 ? 1 : MAX_OUTPUTS;
-        logm("config : outputs = %d hors limites (1 à %d) : %d sorties", g.cfg.outputs,
+        logm("config: outputs = %d out of range (1 to %d): %d outputs", g.cfg.outputs,
              MAX_OUTPUTS, n);
         g.cfg.outputs = n;
     }
     if (last_out > g.cfg.outputs)
-        logm("config : sections [output%d] à [output%d] ignorées (outputs = %d)",
+        logm("config: sections [output%d] to [output%d] ignored (outputs = %d)",
              g.cfg.outputs + 1, last_out, g.cfg.outputs);
     for (int i = 0; i < MAX_OUTPUTS; i++)
         if (g.cfg.out[i].start_camera < 1 || g.cfg.out[i].start_camera > g.cfg.cameras)

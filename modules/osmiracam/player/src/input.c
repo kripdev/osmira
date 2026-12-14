@@ -6,7 +6,7 @@
 #include "player.h"
 
 /* ------------------------------------------------------------------ */
-/* Entrées : réception SRT + décodage HEVC matériel                    */
+/* Inputs: SRT reception + hardware decoding                          */
 /* ------------------------------------------------------------------ */
 
 static int interrupt_cb(void *opaque)
@@ -23,7 +23,7 @@ static enum AVPixelFormat get_hw_format(AVCodecContext *ctx, const enum AVPixelF
     for (const enum AVPixelFormat *p = fmts; *p != AV_PIX_FMT_NONE; p++)
         if (*p == AV_PIX_FMT_DRM_PRIME)
             return *p;
-    logm("cam%d : le décodeur ne propose pas DRM_PRIME (hwaccel indisponible ?)", c->idx + 1);
+    logm("cam%d: the decoder does not offer DRM_PRIME (hwaccel unavailable?)", c->idx + 1);
     return AV_PIX_FMT_NONE;
 }
 
@@ -31,14 +31,14 @@ static void cam_error(struct cam *c, const char *what, int err)
 {
     char e[96], msg[160];
     av_strerror(err, e, sizeof e);
-    snprintf(msg, sizeof msg, "%s : %s", what, e);
+    snprintf(msg, sizeof msg, "%s: %s", what, e);
     pthread_mutex_lock(&g.lock);
     snprintf(c->last_error, sizeof c->last_error, "%s", msg);
     pthread_mutex_unlock(&g.lock);
-    /* évite de remplir le terminal pendant une coupure longue */
+    /* do not fill the log during a long break */
     int64_t t = now_us();
     if (strcmp(msg, c->prev_err) || t - c->prev_err_log_us > 30000000) {
-        logm("cam%d : %s", c->idx + 1, msg);
+        logm("cam%d: %s", c->idx + 1, msg);
         snprintf(c->prev_err, sizeof c->prev_err, "%s", msg);
         c->prev_err_log_us = t;
     }
@@ -70,7 +70,7 @@ static const AVCodec *pick_decoder(struct cam *c, enum AVCodecID id)
         const AVCodec *codec = avcodec_find_decoder_by_name(name);
         if (codec && codec->id == id)
             return codec;
-        logm("cam%d : décodeur « %s » indisponible, décodeur par défaut", c->idx + 1, name);
+        logm("cam%d: decoder \"%s\" unavailable, default decoder", c->idx + 1, name);
     }
     return avcodec_find_decoder(id);
 }
@@ -84,8 +84,8 @@ static AVCodecContext *open_decoder(struct cam *c, AVStream *st)
     snprintf(c->decoder, sizeof c->decoder, "%s", codec ? codec->name : "");
     pthread_mutex_unlock(&g.lock);
     if (!codec) {
-        cam_error(c, id == AV_CODEC_ID_HEVC || id == AV_CODEC_ID_H264 ? "décodeur absent"
-                                                                       : "codec non pris en charge",
+        cam_error(c, id == AV_CODEC_ID_HEVC || id == AV_CODEC_ID_H264 ? "no decoder"
+                                                                       : "codec not supported",
                   AVERROR_DECODER_NOT_FOUND);
         return NULL;
     }
@@ -98,12 +98,12 @@ static AVCodecContext *open_decoder(struct cam *c, AVStream *st)
     if (g.hwdev)
         d->hw_device_ctx = av_buffer_ref(g.hwdev);
     d->flags |= AV_CODEC_FLAG_LOW_DELAY;
-    d->thread_count = 1;                 /* pas de frame-threading : pas d'image de retard */
+    d->thread_count = 1;                 /* no frame threading: no frame of delay */
     d->extra_hw_frames = g.cfg.extra_hw_frames;
     d->pkt_timebase = st->time_base;
     int r = avcodec_open2(d, codec, NULL);
     if (r < 0) {
-        cam_error(c, "ouverture décodeur", r);
+        cam_error(c, "decoder open", r);
         avcodec_free_context(&d);
         return NULL;
     }
@@ -184,7 +184,7 @@ void *cam_thread(void *arg)
         fmt->interrupt_callback.opaque = c;
         fmt->flags |= AVFMT_FLAG_NOBUFFER;
         fmt->probesize = 128 * 1024;
-        /* options SRT de FFmpeg : latency en MICROsecondes, connect_timeout en ms */
+        /* SRT options of FFmpeg: latency in MICROseconds, connect_timeout in ms */
         av_dict_set_int(&opt, "latency", (int64_t)latency_ms * 1000, 0);
         av_dict_set_int(&opt, "connect_timeout", g.cfg.connect_timeout_ms, 0);
         av_dict_set(&opt, "transtype", "live", 0);
@@ -197,7 +197,7 @@ void *cam_thread(void *arg)
         if (r < 0) {
             forget_srt_sock(c);
             if (!c->reload)
-                cam_error(c, "connexion", r);
+                cam_error(c, "connection", r);
             continue;
         }
         pthread_mutex_lock(&g.lock);
@@ -205,7 +205,7 @@ void *cam_thread(void *arg)
         c->connects++;
         pthread_cond_broadcast(&g.cond);
         pthread_mutex_unlock(&g.lock);
-        logm("cam%d : connecté (%s, latence %d ms)", c->idx + 1, url, latency_ms);
+        logm("cam%d: connected (%s, latency %d ms)", c->idx + 1, url, latency_ms);
         c->prev_err[0] = 0;
 
         int64_t win_start = now_us();
@@ -217,7 +217,7 @@ void *cam_thread(void *arg)
             r = av_read_frame(fmt, pkt);
             if (r < 0) {
                 if (!c->reload)
-                    cam_error(c, r == AVERROR_EXIT ? "plus de données (timeout)" : "lecture", r);
+                    cam_error(c, r == AVERROR_EXIT ? "no more data (timeout)" : "read", r);
                 break;
             }
             if (vidx < 0) {
@@ -246,7 +246,7 @@ void *cam_thread(void *arg)
                     pthread_mutex_unlock(&g.lock);
                     continue;
                 }
-                cam_error(c, "décodage", r);
+                cam_error(c, "decode", r);
                 break;
             }
             bool fatal = false;
@@ -261,13 +261,13 @@ void *cam_thread(void *arg)
                         pthread_mutex_unlock(&g.lock);
                         break;
                     }
-                    cam_error(c, "décodage", r);
+                    cam_error(c, "decode", r);
                     fatal = true;
                     break;
                 }
                 if (frm->format != AV_PIX_FMT_DRM_PRIME) {
                     if (!warned_fmt)
-                        logm("cam%d : image non DRM_PRIME (décodage logiciel ?) : ignorée",
+                        logm("cam%d: frame not DRM_PRIME (software decoding?): ignored",
                              c->idx + 1);
                     warned_fmt = true;
                     av_frame_unref(frm);
@@ -293,9 +293,9 @@ void *cam_thread(void *arg)
         forget_srt_sock(c);
         avformat_close_input(&fmt);
         if (c->reload)
-            logm("cam%d : nouveaux réglages, reconnexion", c->idx + 1);
+            logm("cam%d: new settings, reconnecting", c->idx + 1);
         else if (!g.quit)
-            logm("cam%d : déconnecté, nouvel essai dans %d ms", c->idx + 1, g.cfg.reconnect_ms);
+            logm("cam%d: disconnected, next try in %d ms", c->idx + 1, g.cfg.reconnect_ms);
     }
     av_packet_free(&pkt);
     av_frame_free(&frm);

@@ -19,7 +19,7 @@ bool input_shown(int idx)
 }
 
 /* ------------------------------------------------------------------ */
-/* Thread d'affichage                                                  */
+/* Display thread                                                      */
 /* ------------------------------------------------------------------ */
 
 void *display_thread(void *arg)
@@ -86,7 +86,7 @@ void *display_thread(void *arg)
         uint32_t nfb = 0;
         if (nf && fb_from_frame(nf, &nfb) < 0) {
             av_frame_free(&nf);
-            shown_seq = nseq;          /* on attend l'image suivante */
+            shown_seq = nseq;          /* wait for the next frame */
             usleep(20000);
         }
         if (nf && o->video_ok) {
@@ -123,13 +123,13 @@ void *display_thread(void *arg)
                 kms_plane_disable(req, &kd.pl[o->disable_pending[k]]);
         if (ob >= 0)
             kms_set_osd(req, o, o->op, o->ov[ob].fb);
-        int ret = drmModeAtomicCommit(kd.fd, req, 0, NULL);   /* bloquant : rend la main après le vblank */
+        int ret = drmModeAtomicCommit(kd.fd, req, 0, NULL);   /* blocking: returns after the vblank */
         int err = errno;
         drmModeAtomicFree(req);
 
         if (ret) {
             if (now_us() - last_err_log > 5000000) {
-                logm("%sDRM : commit refusé : %s", tag, strerror(err));
+                logm("%sDRM: commit refused: %s", tag, strerror(err));
                 last_err_log = now_us();
             }
             if (nf) {
@@ -144,7 +144,7 @@ void *display_thread(void *arg)
 
         for (int k = 0; k < 2; k++)
             if (o->disable_pending[k] >= 0) {
-                /* plan coupé : il redevient libre pour les autres sorties */
+                /* plane switched off: free again for the other outputs */
                 pthread_mutex_lock(&kd.lock);
                 kd.pl[o->disable_pending[k]].owner = -1;
                 pthread_mutex_unlock(&kd.lock);
@@ -166,11 +166,11 @@ void *display_thread(void *arg)
             cur_fb = nfb;
             if (sel != shown_cam) {
                 if (shown_cam < 0)
-                    logm("%saffichage : première image (cam%d)", tag, sel + 1);
+                    logm("%sdisplay: first frame (cam%d)", tag, sel + 1);
                 else if (sw_req) {
                     sw_ms = (now_us() - sw_req) / 1000.0;
-                    logm("%sbascule cam%d -> cam%d : %.1f ms après la requête%s", tag,
-                         shown_cam + 1, sel + 1, sw_ms, blank ? " (pas d'image : écran noir)" : "");
+                    logm("%sswitch cam%d -> cam%d: %.1f ms after the request%s", tag,
+                         shown_cam + 1, sel + 1, sw_ms, blank ? " (no frame: black screen)" : "");
                 }
             }
             shown_cam = sel;

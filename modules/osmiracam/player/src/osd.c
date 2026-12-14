@@ -6,7 +6,7 @@
 #include "osd.h"
 
 /* ------------------------------------------------------------------ */
-/* OSD : tally + UMD + NO SIGNAL (cairo, uniquement sur changement)    */
+/* OSD: tally + UMD + NO SIGNAL (cairo, only when they change)        */
 /* ------------------------------------------------------------------ */
 
 bool osd_differs(const struct osd_state *a, const struct osd_state *b)
@@ -52,7 +52,7 @@ void osd_render(struct kms_out *out, int buf, const struct osd_state *o)
         cairo_fill(cr);
     }
 
-    /* bandeau UMD 600x70, centré en bas, 24 px au-dessus de la bordure */
+    /* UMD strip 600x70, centred at the bottom, 24 px above the border */
     const double uw = round(600 * s), uh = round(70 * s);
     const double ux = round((W - uw) / 2), uy = round(H - bw - 24 * s - uh);
     if (o->tally == TALLY_OFF)

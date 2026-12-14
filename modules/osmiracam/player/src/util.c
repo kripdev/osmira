@@ -49,7 +49,7 @@ void set_rt(void)
     struct sched_param sp = { .sched_priority = g.cfg.rt_priority };
     int r = pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
     if (r)
-        logm("rt_priority: %s (lancer en root ?)", strerror(r));
+        logm("rt_priority: %s (run as root?)", strerror(r));
 }
 
 
@@ -92,7 +92,7 @@ void sb_json_str(struct sbuf *s, const char *str)
     sb_printf(s, "\"");
 }
 
-/* nettoie un texte UMD : supprime les caractères de contrôle, tronque proprement en UTF-8 */
+/* clean a UMD text: drop control characters, cut cleanly in UTF-8 */
 void clean_label(char *dst, const char *src)
 {
     size_t n = 0;
@@ -109,8 +109,8 @@ void clean_label(char *dst, const char *src)
 
 const char *out_tag(int idx)
 {
-    static const char *const tags[] = { "sortie 1 : ", "sortie 2 : ", "sortie 3 : ",
-                                        "sortie 4 : " };
+    static const char *const tags[] = { "output 1: ", "output 2: ", "output 3: ",
+                                        "output 4: " };
     _Static_assert(sizeof tags / sizeof *tags == MAX_OUTPUTS, "one tag per output");
     return g.cfg.outputs > 1 && idx >= 0 && idx < MAX_OUTPUTS ? tags[idx] : "";
 }

@@ -48,15 +48,15 @@ Au démarrage, vérifier dans le journal :
 
 | Ligne | Signification |
 |---|---|
-| `DRM : HDMI-A-1 1920x1080@50, …` | sortie HDMI en 1080p50 |
-| `camN : connecté (srt://…)` | les 4 entrées SRT sont ouvertes |
-| `DRM : images 1920x1080 format NV12 modificateur 0x…` | décodage matériel, images SAND |
-| `DRM : essai vidéo=plan … : OK` | un plan accepte la vidéo : l'image s'affiche |
-| `affichage : première image (cam1)` | premier affichage effectué |
+| `DRM: HDMI-A-1 1920x1080@50, …` | sortie HDMI en 1080p50 |
+| `camN: connected (srt://…)` | les 4 entrées SRT sont ouvertes |
+| `DRM: frames 1920x1080 format NV12 modifier 0x…` | décodage matériel, images SAND |
+| `DRM: trying video=plane …: OK` | un plan accepte la vidéo : l'image s'affiche |
+| `display: first frame (cam1)` | premier affichage effectué |
 
 Toutes les 10 s, une ligne d'état : i/s et débit par caméra, CMA libre, RAM, température.
 
-**Si toutes les lignes « essai vidéo=plan … » sont en erreur** (comme le mode overlay
+**Si toutes les lignes « trying video=plane … » sont en erreur** (comme le mode overlay
 de mpv), l'affichage sur plan matériel n'est pas possible tel quel : envoie le journal,
 il faudra passer au rendu GPU.
 
@@ -127,7 +127,7 @@ configuration (retour aux valeurs du fichier au prochain lancement).
 
 1. `curl $P/status | jq '.cameras[] | {cam,state,fps}'` : les 4 en `streaming`, ~50 i/s.
 2. Basculer : `curl -s $P/select/3 >/dev/null`. Le journal affiche
-   `bascule cam1 -> cam3 : X ms après la requête`. Attendu : moins de 40 ms
+   `switch cam1 -> cam3: X ms after the request`. Attendu : moins de 40 ms
    en 50p (une à deux trames, selon le moment de la requête par rapport au vblank).
 3. Bascules rapides en boucle :
    ```
@@ -150,7 +150,7 @@ configuration (retour aux valeurs du fichier au prochain lancement).
   dans `[general]` (`connector`, `hdmi_mode`, `video_plane`, `start_camera`), les
   autres dans `[output2]`… avec les mêmes clés. `connector = auto` prend le premier
   écran branché qui n'est pas déjà pris (les noms explicites passent d'abord). Une
-  sortie sans écran au démarrage est signalée (« sortie 2 : pas d'écran ») et garde
+  sortie sans écran au démarrage est signalée (« output 2: no screen ») et garde
   sa caméra choisie ; osmiracam-player ne s'arrête que si aucune sortie n'a d'écran. Un écran
   branché ensuite n'est vu qu'au redémarrage de osmiracam-player.
 - `srt_latency_ms` : latence par défaut des entrées (`latency_ms` dans `[camN]` la remplace), en **millisecondes** (converti pour FFmpeg, qui attend des µs).
@@ -173,14 +173,14 @@ configuration (retour aux valeurs du fichier au prochain lancement).
 
 | Message | Cause probable |
 |---|---|
-| `modeset impossible : Permission denied` | mpv ou un autre programme tient l'écran |
-| `hwaccel « drm » indisponible` | ffmpeg/libav non `+rpt` (`apt policy libavcodec-dev`) |
+| `modeset failed: Permission denied` | mpv ou un autre programme tient l'écran |
+| `hwaccel "drm" unavailable` | ffmpeg/libav non `+rpt` (`apt policy libavcodec-dev`) |
 | `Cannot allocate memory` à la reconnexion | CMA saturée : baisser `extra_hw_frames` à 0 ou 1 |
-| `connexion : Input/output error` | MediaMTX injoignable ou chemin `camN` pas prêt |
-| `codec non pris en charge` | ni HEVC ni H.264 (`codec` dans `/status`) |
-| `le décodeur ne propose pas DRM_PRIME` | flux que le bloc matériel refuse (4:4:4, 10 bits en H.264…) ou décodeur logiciel |
+| `connection: Input/output error` | MediaMTX injoignable ou chemin `camN` pas prêt |
+| `codec not supported` | ni HEVC ni H.264 (`codec` dans `/status`) |
+| `the decoder does not offer DRM_PRIME` | flux que le bloc matériel refuse (4:4:4, 10 bits en H.264…) ou décodeur logiciel |
 | entrées H.264 bloquées, `reboot` qui ne finit pas | bloc `bcm2835-codec` surchargé : couper l'alimentation, rester sous ~75 i/s de 1080p H.264 |
-| `plus de données (timeout)` | flux coupé plus de `stall_timeout_ms` |
+| `no more data (timeout)` | flux coupé plus de `stall_timeout_ms` |
 
 ## 7. Organisation du code (`src/`)
 
