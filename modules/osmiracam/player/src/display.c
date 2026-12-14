@@ -46,7 +46,7 @@ void *display_thread(void *arg)
 
     memset(&drawn, 0, sizeof drawn);
     pthread_mutex_lock(&g.lock);
-    while (!g.quit) {
+    while (!g.quit && !out->stop) {
         const int sel = out->selected;
         struct cam *c = &g.cam[sel];
         const int64_t t = now_us();
@@ -180,8 +180,12 @@ void *display_thread(void *arg)
         if (sw_ms >= 0)
             out->last_switch_ms = sw_ms;
     }
+    const bool unplugged = out->stop;
     pthread_mutex_unlock(&g.lock);
 
+    /* screen unplugged: switch the output off before its last frame goes */
+    if (unplugged)
+        kms_output_off(oi);
     if (cur) {
         drmModeRmFB(kd.fd, cur_fb);
         av_frame_free(&cur);
