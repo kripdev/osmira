@@ -1,6 +1,6 @@
 # Disabled sources and sources without a position on the bench (ADR 0031)
 
-Date: 2026-12-14. `main` after #124 to #132, deployed on the dev Core
+Date: 2026-12-14. `main` after #124 to #135, deployed on the dev Core
 (database created again, configuration restored through the API with the
 same ids), on panelTest and, unchanged, on the MediaMTX PC.
 
@@ -37,6 +37,17 @@ same ids), on panelTest and, unchanged, on the MediaMTX PC.
   until it reconnects (a race: one or two late frames came back as the
   input's picture, seen with FR7-1). After #132 the player logs
   `switch cam1 -> cam3 … (no frame: black screen)` and the screen is black.
+- **Enabled again from the Sources page, the source did not come back**
+  (black after 5 s): while output 1 waited for its first frame, output 2
+  switched again with the same configuration and moved the decoding window
+  around what output 1 still showed (nothing), emptying the input loading
+  the source. Fixed in #134: the source an output is switching to stays in
+  the window until the switch ends.
+- **A few pictures of FR7-1 before the source came back**: output 1 still
+  showed the blank input while the source loaded, and the window gave that
+  input to a neighbour (FR7-1) at once. Fixed in #135: the blank input stays
+  empty while an output shows it. After #135: black + NO SIGNAL, then the
+  source, nothing in between.
 - The agent's log named the chosen source on an emptied output; it now
   says `no source: black, NO SIGNAL` (#130).
 - Routing: "Showing …" under an output flashed at each switch, and the grid
