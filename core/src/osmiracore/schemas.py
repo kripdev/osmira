@@ -1,6 +1,6 @@
 """API request and response bodies (Pydantic). See docs/api.md."""
 
-from typing import Annotated, Any, Literal, Self, TypeVar
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -347,10 +347,9 @@ class InstanceUpdate(StrictModel):
         return self
 
 
-SettingsModel = TypeVar("SettingsModel", bound=BaseModel)
-
-
-def _checked(model: type[SettingsModel], settings: dict[str, Any]) -> SettingsModel:
+def _checked[SettingsModel: BaseModel](
+    model: type[SettingsModel], settings: dict[str, Any]
+) -> SettingsModel:
     """The settings of a module, errors named "settings <field>: ..."."""
     try:
         return model.model_validate(settings)

@@ -5,7 +5,7 @@ models receive the raw fields, then the same Pydantic schemas as the REST API
 validate them, so both interfaces apply exactly the same rules.
 """
 
-from typing import Any, TypeVar
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
@@ -23,8 +23,6 @@ from osmiracore.schemas import (
 )
 from osmiracore.services import nodes
 from osmiracore.services.mediamtx import MediaMtxServer
-
-M = TypeVar("M", bound=BaseModel)
 
 
 class FormError(Exception):
@@ -481,7 +479,7 @@ def _text(value: int | None) -> str:
     return "" if value is None else str(value)
 
 
-def _validate(model: type[M], data: dict[str, Any]) -> M:
+def _validate[M: BaseModel](model: type[M], data: dict[str, Any]) -> M:
     try:
         return model.model_validate(data)
     except ValidationError as exc:

@@ -178,7 +178,8 @@ docs/                      vision, architecture, decisions/ (ADR), mesures/, roa
 
 ## Conventions
 
-- Python 3.11+, typage (type hints) partout, `ruff` pour le style, `pytest`.
+- Python 3.13+ (version des cibles : Trixie, Debian, Python embarqué
+  Windows), typage (type hints) partout, `ruff` pour le style, `pytest`.
 - Séparer la logique du matériel : fausse caméra et fausse manette pour les
   tests, afin que la CI GitHub tourne sans Pi ni caméra.
 - Commits au format Conventional Commits : `feat:`, `fix:`, `docs:`,

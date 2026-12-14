@@ -75,7 +75,7 @@ async def test_unchanged_config_returns_none():
 @pytest.mark.parametrize(
     "handler",
     [
-        lambda r: httpx2.Response(404, json={"detail": "station 'panelTest' not found"}),
+        lambda r: httpx2.Response(404, json={"detail": "node 'panelTest' not found"}),
         lambda r: httpx2.Response(500),
         lambda r: httpx2.Response(200, text="not json"),
     ],
@@ -142,7 +142,7 @@ async def test_event_stream():
 @pytest.mark.parametrize(
     "handler",
     [
-        lambda r: httpx2.Response(404, json={"detail": "station 'panelTest' not found"}),
+        lambda r: httpx2.Response(404, json={"detail": "node 'panelTest' not found"}),
         lambda r: (_ for _ in ()).throw(httpx2.ConnectError("connection refused")),
     ],
 )

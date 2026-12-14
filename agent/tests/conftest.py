@@ -13,10 +13,10 @@ def anyio_backend():
 
 
 def core_config(sources: list[tuple[str, int, bool]], version: str = "sha256:v1") -> dict:
-    """Station configuration as sent by OsmiraCore today (ADR 0019 step 4 will
-    change it): sources = [(id, position, view), ...]."""
+    """Configuration of the OsmiraCam instance panelTest as the Core sends it:
+    sources = [(id, position, view), ...]."""
     return {
-        "station": {"id": "panelTest", "label": "Cadreur 1", "max_decoders": 4, "outputs": 1},
+        "instance": {"id": "panelTest", "label": "Cadreur 1", "outputs": 1},
         "version": version,
         "sources": [
             {
@@ -110,7 +110,6 @@ def node_config(sources: list[tuple[str, int, bool]], version: str = "sha256:v1"
     """Configuration of node panelTest as the Core sends it: one OsmiraCam
     instance, panelTest, whose configuration is core_config(sources)."""
     instance = core_config(sources, version)
-    instance["instance"] = instance.pop("station")
     return {
         "node": {"id": "panelTest", "label": "Pi 1"},
         "version": version,

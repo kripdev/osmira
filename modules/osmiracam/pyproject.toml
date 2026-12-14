@@ -2,7 +2,7 @@
 name = "osmiracam"
 version = "0.1.0"
 description = "OsmiraCam module: adapter for the Osmira agent, osmiracam-player driving, camera control with a gamepad"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "evdev>=2.0.0",
     "httpx2>=2.16.2",
@@ -27,7 +27,7 @@ build-backend = "uv_build"
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py313"
 
 [tool.ruff.lint]
 # Same rules as osmiracore: E/F, import order, modern syntax, likely bugs, type hints.
