@@ -57,9 +57,10 @@
       </thead>
       <tbody>
         {% for source in matrix.sources %}
-        <tr>
+        <tr{% if not source.enabled %} class="os-routing__row--disabled"{% endif %}>
           <th scope="row">
-            <a class="os-routing__name" href="/sources/{{ source.source_id }}?next=/routing" title="{{ source.source_id }}">{{ source.label }}{{ ui.tally_dot(tallies.get(source.source_id)) }}</a>
+            <a class="os-routing__name" href="/sources/{{ source.source_id }}?next=/routing" title="{{ source.source_id }}">{{ source.label }}
+              {%- if source.enabled %}{{ ui.tally_dot(tallies.get(source.source_id)) }}{% else %} {{ ui.badge("neutral", "Disabled") }}{% endif %}</a>
           </th>
           {% for dest in matrix.destinations %}
             {% set state = dest.cells.get(source.source_id, "forbidden") %}
@@ -82,7 +83,9 @@
     </table>
   </div>
   <ul class="os-routing__legend" aria-label="Legend">
-    {% for state in ("shown", "pending", "ready", "no_signal", "idle", "forbidden") %}
+    {%- set legend = ["shown", "pending", "ready", "no_signal", "idle", "forbidden"] %}
+    {%- if matrix.sources|rejectattr("enabled")|list %}{% set legend = legend + ["disabled"] %}{% endif %}
+    {% for state in legend %}
       <li><span class="os-route os-route--{{ state }}"></span>{{ STATE_TEXT[state] }}</li>
     {% endfor %}
   </ul>

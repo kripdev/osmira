@@ -70,6 +70,8 @@ a.os-table__name:hover{color:var(--accent-text)}
 .os-table__input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-subtle)}
 /* Row just saved: a short green wash. */
 .os-table__row--saved td{animation:os-saved 1.2s ease-out}
+.os-table__row--disabled>td{color:var(--text-muted)}
+.os-table__row--disabled .os-table__name{color:var(--text-secondary)}
 @keyframes os-saved{from{background:var(--success-bg)}to{background:transparent}}
 
 /* Breadcrumb above a page title. */
@@ -247,6 +249,8 @@ button.os-route:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--acce
 .os-route--no_signal{background:var(--surface-3);outline:1px dashed var(--success);outline-offset:-6px}
 .os-routing__legend .os-route--no_signal{outline-offset:-4px}
 .os-route--forbidden{background:repeating-linear-gradient(45deg,transparent 0 6px,var(--border-strong) 6px 7px)}
+.os-route--disabled{background:var(--surface-2)}
+.os-routing__row--disabled .os-routing__name,.os-routing__row--disabled a.os-routing__name{color:var(--text-muted)}
 
 /* GamepadMap: the drawing of an input device next to the table of its
    controls (input profile editor). The drawing stays in view in its own

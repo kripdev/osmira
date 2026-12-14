@@ -9,7 +9,7 @@
     <thead><tr><th>Pattern</th><th>Picture</th><th>Encoding</th><th>Output</th><th>State</th><th><span class="os-sr">Actions</span></th></tr></thead>
     <tbody>
     {% for r in rows %}
-      <tr>
+      <tr{% if not r.source.enabled %} class="os-table__row--disabled"{% endif %}>
         <td><a class="os-table__name" href="/osmirabars/{{ instance.id }}/patterns/{{ r.source.id }}" title="{{ r.source.id }}">{{ r.source.label }}</a></td>
         <td>{{ r.picture }}<span class="os-table__sub">{{ r.options }}</span></td>
         <td>{{ r.encoding }}</td>

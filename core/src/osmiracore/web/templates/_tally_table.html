@@ -24,9 +24,12 @@
       </thead>
       <tbody>
         {% for s in states %}
-        <tr{% if saved == s.source_id %} class="os-table__row--saved"{% endif %}>
-          <td><span class="os-table__name" title="{{ s.source_id }}">{{ s.label }}</span></td>
+        {% set off = s.source_id in disabled %}
+        <tr{% if saved == s.source_id or off %} class="{{ 'os-table__row--saved' if saved == s.source_id }}{{ ' os-table__row--disabled' if off }}"{% endif %}>
+          <td><span class="os-table__name" title="{{ s.source_id }}">{{ s.label }}</span>
+            {% if off %}<span class="os-table__badges">{{ ui.badge("neutral", "Disabled") }}</span>{% endif %}</td>
           <td>
+            {% if off %}<span class="os-table__sub" title="kept, shown again when the source is enabled">–</span>{% else %}
             <div class="os-tallysel" role="group" aria-label="Tally of {{ s.label }}">
               {%- for value, text in [("off", "OFF"), ("pvw", "PVW"), ("pgm", "PGM")] %}
               <button type="button" class="os-tallysel__{{ value }}"
@@ -35,6 +38,7 @@
                       aria-pressed="{{ 'true' if s.tally == value else 'false' }}">{{ text }}</button>
               {%- endfor %}
             </div>
+            {% endif %}
           </td>
           <td>
             <form hx-post="/tally/umd" hx-trigger="change, submit" hx-target="#tally" hx-swap="outerHTML">

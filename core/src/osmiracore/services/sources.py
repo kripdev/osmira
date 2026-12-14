@@ -241,6 +241,40 @@ def pulled_paths(
     return [wanted[path] for path in sorted(wanted)]
 
 
+def set_enabled(session: Session, source_id: str, enabled: bool) -> Source:
+    """Disable or enable a source again (ADR 0031); nothing else changes."""
+    source = get_source(session, source_id)
+    source.enabled = enabled
+    session.commit()
+    return source
+
+
+def disable_message(session: Session, source: Source) -> str:
+    """Confirmation before disabling a source (web interface): where it is
+    shown goes to NO SIGNAL, its path may leave MediaMTX (ADR 0031)."""
+    text = f"Disable {source.label}? No instance receives it until it is enabled again."
+    shown = shown_on(session, source)
+    if shown:
+        text += f" Shown on {', '.join(shown)}: NO SIGNAL there."
+    note = pull_removal_note(session, source)
+    if note:
+        text += f" {note.split(':')[0]}."  # the path, without who reads it (said above)
+    return text
+
+
+def shown_on(session: Session, source: Source) -> list[str]:
+    """ "<instance> output <n>" for each output the Core shows this source on."""
+    return [
+        f"{label} output {output}"
+        for label, output in session.execute(
+            select(Instance.label, Selection.output)
+            .join(Selection, Selection.instance_id == Instance.id)
+            .where(Selection.source_id == source.id)
+            .order_by(func.lower(Instance.label), Selection.output)
+        )
+    ]
+
+
 def delete_message(session: Session, source: Source) -> str:
     """Confirmation before deleting a source (web interface)."""
     text = f"Delete {source.label}? Its instance rights and matrix selections go with it."
@@ -275,15 +309,7 @@ def pull_removal_note(session: Session, source: Source) -> str | None:
         },
         key=str.lower,
     )
-    shown = [
-        f"{label} output {output}"
-        for label, output in session.execute(
-            select(Instance.label, Selection.output)
-            .join(Selection, Selection.instance_id == Instance.id)
-            .where(Selection.source_id == source.id)
-            .order_by(func.lower(Instance.label), Selection.output)
-        )
-    ]
+    shown = shown_on(session, source)
     where = f"Path {source.media_stream_id} is removed from {source.media_instance.label}"
     read = f"read by {', '.join(readers)}" if readers else "read by no instance"
     return f"{where}: {read}" + (f"; shown on {', '.join(shown)}." if shown else ".")
