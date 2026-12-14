@@ -380,7 +380,8 @@ class InstanceOut(StrictModel):
 
 
 class RightIn(StrictModel):
-    position: Annotated[int, Field(ge=1)]
+    # null: routable from the Core, out of the gamepad cycle (ADR 0031).
+    position: Annotated[int, Field(ge=1)] | None
     decode: bool = False
     view: bool = False
     control: bool = False
@@ -552,7 +553,8 @@ class RightLevels(StrictModel):
 class ConfigSource(StrictModel):
     id: str
     label: str
-    position: int
+    # None: out of the gamepad cycle (ADR 0031); after the positioned sources.
+    position: int | None
     rights: RightLevels
     media: ConfigMedia
     # Only with the "control" right and a driver (not "none").

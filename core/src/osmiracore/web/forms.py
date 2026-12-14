@@ -382,10 +382,15 @@ class PatternForm(BaseModel):
         }
 
 
+# Typed in the Position field of an instance's source: no position (ADR 0031).
+NO_POSITION = "-"
+
+
 class RightForm(BaseModel):
     """One source row of the instance page. Picture = decode + view (an
     operator only receives what it may show); control is set on its own."""
 
+    # A number; "-": no position (ADR 0031); empty: the next free one.
     position: str = ""
     # Switches: absent from the form when off.
     picture: bool = False
@@ -394,7 +399,7 @@ class RightForm(BaseModel):
     @classmethod
     def from_right(cls, right: Right) -> "RightForm":
         return cls(
-            position=str(right.position),
+            position=NO_POSITION if right.position is None else str(right.position),
             picture=right.decode and right.view,
             control=right.control,
         )
@@ -403,7 +408,7 @@ class RightForm(BaseModel):
         return _validate(
             RightIn,
             {
-                "position": self.position.strip(),
+                "position": None if self.position.strip() == NO_POSITION else self.position.strip(),
                 "decode": self.picture,
                 "view": self.picture,
                 "control": self.control,

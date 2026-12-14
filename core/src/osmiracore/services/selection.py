@@ -102,7 +102,7 @@ def build_matrix(
             session.scalars(
                 select(Right.source_id)
                 .where(Right.instance_id == instance.id, Right.view)
-                .order_by(Right.position)
+                .order_by(Right.position.is_(None), Right.position)
             )
         )
         for selection in output_selections(session, instance):

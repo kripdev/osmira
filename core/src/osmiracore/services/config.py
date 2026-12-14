@@ -140,7 +140,7 @@ def build_instance_config(session: Session, instance_id: str) -> InstanceConfig:
         select(Right, Source)
         .join(Source, Source.id == Right.source_id)
         .where(Right.instance_id == instance_id, Right.view)
-        .order_by(Right.position)
+        .order_by(*instances.position_order())
     ).all()
 
     config_sources = [

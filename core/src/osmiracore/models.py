@@ -148,8 +148,9 @@ class Right(Base):
     source_id: Mapped[str] = mapped_column(
         ForeignKey("sources.id", ondelete="CASCADE"), primary_key=True
     )
-    # Source order on the instance (cam1..camN in the player).
-    position: Mapped[int]
+    # Source order on the instance (gamepad switching). None: routable from the
+    # Core, out of the gamepad cycle (ADR 0031). Unique per instance otherwise.
+    position: Mapped[int | None]
     decode: Mapped[bool]
     view: Mapped[bool]
     control: Mapped[bool]
