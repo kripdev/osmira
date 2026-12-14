@@ -493,7 +493,10 @@ class OsmiraCamInstance:
         )
         outputs = range(1, player_conf.output_count(config) + 1)
         if not any(self._is_blank(config, o) for o in outputs):
-            self._blank = None
+            # Kept empty while an output still shows it (waiting for the
+            # source enabled again): never another source's picture on it.
+            if self._blank not in self.shown_slots.values():
+                self._blank = None
         elif self._blank is None or self._blank > slots:
             # Never an input another output shows.
             keep = {
