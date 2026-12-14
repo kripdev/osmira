@@ -8,7 +8,7 @@
 #include "player.h"
 
 /* ------------------------------------------------------------------ */
-/* API HTTP                                                            */
+/* HTTP API                                                            */
 /* ------------------------------------------------------------------ */
 
 static char *status_json(void)
@@ -82,7 +82,7 @@ static char *error_json(const char *msg)
 static char *range_error(void)
 {
     char msg[64];
-    snprintf(msg, sizeof msg, "caméra 1 à %d", g.cfg.cameras);
+    snprintf(msg, sizeof msg, "input 1 to %d", g.cfg.cameras);
     return error_json(msg);
 }
 
@@ -161,7 +161,7 @@ static enum MHD_Result http_cb(void *cls, struct MHD_Connection *conn, const cha
         return MHD_YES;
     }
     if (strcmp(method, "GET") && strcmp(method, "POST") && strcmp(method, "PUT"))
-        return reply(conn, 405, error_json("méthode non supportée"));
+        return reply(conn, 405, error_json("method not supported"));
 
     int n = 0, len = 0;
     char word[16];
@@ -175,7 +175,7 @@ static enum MHD_Result http_cb(void *cls, struct MHD_Connection *conn, const cha
         (sscanf(url, "/output/%d/select/%d%n", &m, &n, &len) == 2 && !url[len])) {
         if (m < 1 || m > g.cfg.outputs) {
             char msg[64];
-            snprintf(msg, sizeof msg, "sortie 1 à %d", g.cfg.outputs);
+            snprintf(msg, sizeof msg, "output 1 to %d", g.cfg.outputs);
             return reply(conn, 400, error_json(msg));
         }
         if (n < 1 || n > g.cfg.cameras)
@@ -195,7 +195,7 @@ static enum MHD_Result http_cb(void *cls, struct MHD_Connection *conn, const cha
         int t = parse_tally(word);
         if (n < 1 || n > g.cfg.cameras || t < 0) {
             char msg[64];
-            snprintf(msg, sizeof msg, "usage : /tally/<1-%d>/<off|pvw|pgm>", g.cfg.cameras);
+            snprintf(msg, sizeof msg, "usage: /tally/<1-%d>/<off|pvw|pgm>", g.cfg.cameras);
             return reply(conn, 400, error_json(msg));
         }
         pthread_mutex_lock(&g.lock);
@@ -217,7 +217,7 @@ static enum MHD_Result http_cb(void *cls, struct MHD_Connection *conn, const cha
             if (!strncmp(rq->body, "text=", 5))
                 url_decode_form(txt);
         } else
-            return reply(conn, 400, error_json("texte manquant (?text=... ou corps de requête)"));
+            return reply(conn, 400, error_json("missing text (?text=... or request body)"));
         pthread_mutex_lock(&g.lock);
         clean_label(g.cam[n - 1].label, txt);
         pthread_cond_broadcast(&g.cond);
@@ -235,21 +235,21 @@ static enum MHD_Result http_cb(void *cls, struct MHD_Connection *conn, const cha
         bool has_url = form_value(conn, rq, "url", newurl, sizeof newurl);
         bool has_lat = form_value(conn, rq, "latency_ms", lat, sizeof lat);
         if (!has_url && !has_lat)
-            return reply(conn, 400, error_json("url et/ou latency_ms manquants"));
+            return reply(conn, 400, error_json("missing url and/or latency_ms"));
         int newlat = has_lat && lat[0] ? atoi(lat) : -1;
         if (has_lat && (newlat < -1 || newlat > 10000))
-            return reply(conn, 400, error_json("latency_ms : 0 à 10000"));
+            return reply(conn, 400, error_json("latency_ms: 0 to 10000"));
         struct cam *c = &g.cam[n - 1];
         pthread_mutex_lock(&g.lock);
         if (has_url && strcmp(c->url, newurl)) {
             snprintf(c->url, sizeof c->url, "%s", newurl);
             c->reload = 1;
-            logm("cam%d : URL changée (%s)", n, newurl[0] ? newurl : "entrée désactivée");
+            logm("cam%d: URL changed (%s)", n, newurl[0] ? newurl : "input disabled");
         }
         if (has_lat && c->latency_ms != newlat) {
             c->latency_ms = newlat;
             c->reload = 1;
-            logm("cam%d : latence changée (%d ms)", n,
+            logm("cam%d: latency changed (%d ms)", n,
                  newlat >= 0 ? newlat : g.cfg.srt_latency_ms);
         }
         pthread_cond_broadcast(&g.cond);
@@ -257,7 +257,7 @@ static enum MHD_Result http_cb(void *cls, struct MHD_Connection *conn, const cha
         return reply(conn, 200, status_json());
     }
 
-    return reply(conn, 404, error_json("routes : /status /select/N /output/M/select/N "
+    return reply(conn, 404, error_json("routes: /status /select/N /output/M/select/N "
                                        "/tally/N/off|pvw|pgm /label/N /input/N"));
 }
 
@@ -280,9 +280,9 @@ bool http_start(int port)
         http_cb, NULL, MHD_OPTION_NOTIFY_COMPLETED, http_done, NULL,
         MHD_OPTION_CONNECTION_TIMEOUT, (unsigned)10, MHD_OPTION_END);
     if (!httpd)
-        logm("HTTP : impossible d'écouter sur le port %d", port);
+        logm("HTTP: cannot listen on port %d", port);
     else
-        logm("HTTP : API sur le port %d", port);
+        logm("HTTP: API on port %d", port);
     return httpd != NULL;
 }
 

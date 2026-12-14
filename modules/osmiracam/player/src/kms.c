@@ -14,7 +14,7 @@
 #include "kms.h"
 
 /* ------------------------------------------------------------------ */
-/* Affichage DRM/KMS                                                   */
+/* DRM/KMS display                                                     */
 /* ------------------------------------------------------------------ */
 
 struct kms_dev kd = { .fd = -1, .lock = PTHREAD_MUTEX_INITIALIZER };
@@ -123,7 +123,7 @@ void kms_set_video(drmModeAtomicReq *r, const struct kms_out *o, int vp, uint32_
 {
     const struct plane_info *p = &kd.pl[vp];
     int sw = f->width, sh = f->height, dw, dh;
-    /* conserve le rapport d'image */
+    /* keep the aspect ratio */
     if ((int64_t)sw * o->h > (int64_t)sh * o->w) {
         dw = o->w;
         dh = (int)((int64_t)o->w * sh / sw);
@@ -261,12 +261,12 @@ static int open_device(drmModeRes **res)
             break;
     }
     if (kd.fd < 0) {
-        logm("DRM : aucune carte d'affichage trouvée (drm_device=%s)", g.cfg.drm_device);
+        logm("DRM: no display card found (drm_device=%s)", g.cfg.drm_device);
         return -1;
     }
     if (drmSetClientCap(kd.fd, DRM_CLIENT_CAP_UNIVERSAL_PLANES, 1) ||
         drmSetClientCap(kd.fd, DRM_CLIENT_CAP_ATOMIC, 1)) {
-        logm("DRM : mode atomique non disponible");
+        logm("DRM: atomic mode not available");
         return -1;
     }
     return 0;
@@ -300,13 +300,13 @@ static void load_planes(void)
 static void list_connectors(drmModeRes *res)
 {
     char name[32];
-    logm("DRM : connecteurs :");
+    logm("DRM: connectors:");
     for (int i = 0; i < res->count_connectors; i++) {
         drmModeConnector *c = drmModeGetConnector(kd.fd, res->connectors[i]);
         if (!c)
             continue;
         logm("   %s (%s)", conn_name(c, name, sizeof name),
-             c->connection == DRM_MODE_CONNECTED ? "connecté" : "déconnecté");
+             c->connection == DRM_MODE_CONNECTED ? "connected" : "disconnected");
         drmModeFreeConnector(c);
     }
 }
@@ -322,10 +322,10 @@ static int output_setup(struct kms_out *o, drmModeRes *res, drmModeConnector *co
     o->conn = conn->connector_id;
 
     if (!pick_mode(conn, oc->hdmi_mode, &o->mode)) {
-        logm("%sDRM : mode « %s » introuvable sur %s. Modes disponibles :", tag, oc->hdmi_mode,
+        logm("%sDRM: mode \"%s\" not found on %s. Available modes:", tag, oc->hdmi_mode,
              name);
         for (int i = 0; i < conn->count_modes; i++)
-            logm("   %2d : %dx%d%s@%u", i, conn->modes[i].hdisplay, conn->modes[i].vdisplay,
+            logm("   %2d: %dx%d%s@%u", i, conn->modes[i].hdisplay, conn->modes[i].vdisplay,
                  conn->modes[i].flags & DRM_MODE_FLAG_INTERLACE ? "i" : "",
                  conn->modes[i].vrefresh);
         return -1;
@@ -333,7 +333,7 @@ static int output_setup(struct kms_out *o, drmModeRes *res, drmModeConnector *co
     o->w = o->mode.hdisplay;
     o->h = o->mode.vdisplay;
 
-    /* CRTC pas encore pris par une autre sortie */
+    /* a CRTC not taken yet by another output */
     o->crtc_idx = -1;
     for (int e = 0; e < conn->count_encoders && o->crtc_idx < 0; e++) {
         drmModeEncoder *enc = drmModeGetEncoder(kd.fd, conn->encoders[e]);
@@ -348,7 +348,7 @@ static int output_setup(struct kms_out *o, drmModeRes *res, drmModeConnector *co
         drmModeFreeEncoder(enc);
     }
     if (o->crtc_idx < 0) {
-        logm("%sDRM : pas de CRTC pour %s", tag, name);
+        logm("%sDRM: no CRTC for %s", tag, name);
         return -1;
     }
 
@@ -356,11 +356,11 @@ static int output_setup(struct kms_out *o, drmModeRes *res, drmModeConnector *co
     o->crtc_mode_prop = obj_prop(o->crtc, DRM_MODE_OBJECT_CRTC, "MODE_ID");
     o->crtc_active_prop = obj_prop(o->crtc, DRM_MODE_OBJECT_CRTC, "ACTIVE");
     if (drmModeCreatePropertyBlob(kd.fd, &o->mode, sizeof o->mode, &o->mode_blob)) {
-        logm("%sDRM : création du blob de mode impossible", tag);
+        logm("%sDRM: cannot create the mode blob", tag);
         return -1;
     }
 
-    /* plan OSD provisoire : premier overlay ARGB, sinon n'importe quel plan ARGB */
+    /* provisional OSD plane: first ARGB overlay, else any ARGB plane */
     int nusable = 0;
     pthread_mutex_lock(&kd.lock);
     for (int i = 0; i < kd.npl; i++)
@@ -375,19 +375,19 @@ static int output_setup(struct kms_out *o, drmModeRes *res, drmModeConnector *co
         kd.pl[o->op].owner = o->idx;
     pthread_mutex_unlock(&kd.lock);
     if (o->op < 0) {
-        logm("%sDRM : aucun plan ARGB8888 disponible", tag);
+        logm("%sDRM: no ARGB8888 plane available", tag);
         return -1;
     }
 
     for (int i = 0; i < 2; i++)
         if (dumb_create(&o->ov[i], o->w, o->h) < 0) {
-            logm("%sDRM : création du tampon OSD impossible : %s", tag, strerror(errno));
+            logm("%sDRM: cannot create the OSD buffer: %s", tag, strerror(errno));
             return -1;
         }
     o->surf = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, o->w, o->h);
 
-    /* modeset initial : écran noir + OSD ; les plans libres de ce CRTC sont coupés,
-       ceux des autres sorties ne sont pas touchés */
+    /* first modeset: black screen + OSD; the free planes of this CRTC are switched
+       off, those of the other outputs are left alone */
     drmModeAtomicReq *r = drmModeAtomicAlloc();
     add(r, o->conn, o->conn_crtc_prop, o->crtc);
     add(r, o->crtc, o->crtc_mode_prop, o->mode_blob);
@@ -401,8 +401,8 @@ static int output_setup(struct kms_out *o, drmModeRes *res, drmModeConnector *co
     int ret = drmModeAtomicCommit(kd.fd, r, DRM_MODE_ATOMIC_ALLOW_MODESET, NULL);
     drmModeAtomicFree(r);
     if (ret) {
-        logm("%sDRM : modeset impossible : %s%s", tag, strerror(errno),
-             errno == EACCES ? " (un autre programme utilise l'écran ? mpv ?)" : "");
+        logm("%sDRM: modeset failed: %s%s", tag, strerror(errno),
+             errno == EACCES ? " (another program uses the screen? mpv?)" : "");
         return -1;
     }
     *crtcs_used |= 1u << o->crtc_idx;
@@ -411,7 +411,7 @@ static int output_setup(struct kms_out *o, drmModeRes *res, drmModeConnector *co
     struct output *out = &g.out[o->idx];
     snprintf(out->desc, sizeof out->desc, "%s %dx%d@%u", name, o->w, o->h, o->mode.vrefresh);
     out->connected = true;
-    logm("%sDRM : %s, %d plans utilisables, OSD sur le plan %u", tag, out->desc, nusable,
+    logm("%sDRM: %s, %d usable planes, OSD on plane %u", tag, out->desc, nusable,
          kd.pl[o->op].id);
     return 0;
 }
@@ -434,8 +434,8 @@ int kms_init(void)
     }
     load_planes();
 
-    /* connecteur de chaque sortie : d'abord les noms donnés, puis « auto » =
-       le premier écran branché qui n'est pas déjà pris */
+    /* connector of each output: the given names first, then "auto" =
+       the first plugged screen not taken yet */
     drmModeConnector *conn[MAX_OUTPUTS] = { 0 };
     for (int pass = 0; pass < 2; pass++)
         for (int o = 0; o < g.cfg.outputs; o++) {
@@ -458,7 +458,7 @@ int kms_init(void)
                     drmModeFreeConnector(c);
             }
             if (!conn[o])
-                logm("%sDRM : pas d'écran (connecteur « %s » introuvable, déjà pris ou sans mode)",
+                logm("%sDRM: no screen (connector \"%s\" not found, already taken or without modes)",
                      out_tag(o), want);
         }
 
@@ -526,12 +526,12 @@ int fb_from_frame(const AVFrame *f, uint32_t *fb)
     pthread_mutex_lock(&kd.lock);
     for (int i = 0; i < d->nb_objects; i++)
         if (drmPrimeFDToHandle(kd.fd, d->objects[i].fd, &bo[i])) {
-            logm("DRM : import dmabuf impossible : %s", strerror(errno));
+            logm("DRM: dmabuf import failed: %s", strerror(errno));
             goto out;
         }
     const AVDRMLayerDescriptor *L = &d->layers[0];
     if (d->nb_layers != 1 || L->nb_planes > 4) {
-        logm("DRM : descripteur inattendu (%d couches)", d->nb_layers);
+        logm("DRM: unexpected descriptor (%d layers)", d->nb_layers);
         goto out;
     }
     for (int p = 0; p < L->nb_planes; p++) {
@@ -545,18 +545,18 @@ int fb_from_frame(const AVFrame *f, uint32_t *fb)
     if (L->format != logged_fmt || mods[0] != logged_mod) {
         logged_fmt = L->format;
         logged_mod = mods[0];
-        logm("DRM : images %dx%d format %.4s modificateur 0x%016llx", f->width, f->height,
+        logm("DRM: frames %dx%d format %.4s modifier 0x%016llx", f->width, f->height,
              (const char *)&L->format, (unsigned long long)mods[0]);
     }
     if (drmModeAddFB2WithModifiers(kd.fd, f->width, f->height, L->format, handles, pitches,
                                    offsets, usemod ? mods : NULL, fb,
                                    usemod ? DRM_MODE_FB_MODIFIERS : 0)) {
-        logm("DRM : AddFB2 refusé : %s", strerror(errno));
+        logm("DRM: AddFB2 refused: %s", strerror(errno));
         goto out;
     }
     ret = 0;
 out:
-    /* le framebuffer garde sa propre référence : on peut fermer les handles GEM */
+    /* the framebuffer keeps its own reference: the GEM handles can be closed */
     for (int i = 0; i < d->nb_objects; i++) {
         if (!bo[i])
             continue;
@@ -634,12 +634,12 @@ int kms_pick_planes(struct kms_out *o, uint32_t fb, const AVFrame *f)
             int ret = drmModeAtomicCommit(kd.fd, r, DRM_MODE_ATOMIC_TEST_ONLY, NULL);
             int err = errno;
             drmModeAtomicFree(r);
-            logm("%sDRM : essai vidéo=plan %u (%s) + OSD=plan %u : %s", tag, kd.pl[vp].id,
+            logm("%sDRM: trying video=plane %u (%s) + OSD=plane %u: %s", tag, kd.pl[vp].id,
                  kd.pl[vp].type == 1 ? "primary" : "overlay", kd.pl[op].id,
                  ret ? strerror(err) : "OK");
             if (!ret) {
                 if (op != o->op) {
-                    /* l'ancien plan OSD reste à cette sortie jusqu'à sa coupure */
+                    /* the old OSD plane stays with this output until it is switched off */
                     if (o->op != vp)
                         o->disable_pending[0] = o->op;
                     o->op = op;
@@ -658,6 +658,6 @@ int kms_pick_planes(struct kms_out *o, uint32_t fb, const AVFrame *f)
         }
     }
     pthread_mutex_unlock(&kd.lock);
-    logm("%sDRM : aucun plan n'accepte ces images (voir video_plane dans la config)", tag);
+    logm("%sDRM: no plane accepts these frames (see video_plane in the config)", tag);
     return -1;
 }

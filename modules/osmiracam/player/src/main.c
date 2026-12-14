@@ -1,16 +1,16 @@
 /*
- * osmiracam-player — lecteur N x SRT/HEVC (Raspberry Pi 4 et autres)
+ * osmiracam-player — N x SRT/HEVC player (Raspberry Pi 4 and others)
  *
- *  - N entrées SRT (MPEG-TS/HEVC, réglage cameras, 4 par défaut) reçues et
- *    décodées en permanence
- *    (FFmpeg "+rpt", hwaccel drm -> images DRM PRIME, zéro copie)
- *  - affichage DRM/KMS atomique : la caméra choisie sur un plan vidéo,
- *    tally + UMD + NO SIGNAL sur un plan ARGB au-dessus (redessiné
- *    seulement quand l'état change)
- *  - API HTTP (libmicrohttpd) : sélection, texte, tally, état JSON
+ *  - N SRT inputs (MPEG-TS/HEVC, setting cameras, 4 by default) received and
+ *    decoded all the time
+ *    (FFmpeg "+rpt", hwaccel drm -> DRM PRIME frames, zero copy)
+ *  - atomic DRM/KMS display: the chosen camera on a video plane,
+ *    tally + UMD + NO SIGNAL on an ARGB plane above (redrawn
+ *    only when the state changes)
+ *  - HTTP API (libmicrohttpd): selection, text, tally, JSON status
  *
- * Usage : osmiracam-player [-n] [fichier.conf]
- *   -n : pas d'affichage (décodage + API seulement, pour diagnostic)
+ * Usage: osmiracam-player [-n] [file.conf]
+ *   -n: no display (decoding + API only, for diagnosis)
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -31,7 +31,7 @@ static void on_signal(int sig)
 {
     (void)sig;
     if (g.quit)
-        _exit(1);              /* 2e Ctrl+C : sortie immédiate */
+        _exit(1);              /* 2nd Ctrl+C: exit at once */
     g.quit = 1;
 }
 
@@ -54,7 +54,7 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "-n"))
             g.no_display = true;
         else if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help")) {
-            fprintf(stderr, "usage : %s [-n] [fichier.conf]\n  -n : sans affichage\n", argv[0]);
+            fprintf(stderr, "usage: %s [-n] [file.conf]\n  -n: no display\n", argv[0]);
             return 0;
         } else
             cfgpath = argv[i];
@@ -90,10 +90,10 @@ int main(int argc, char **argv)
     if (r < 0) {
         char e[96];
         av_strerror(r, e, sizeof e);
-        logm("hwaccel « %s » indisponible : %s (ffmpeg -hwaccels pour la liste)", g.cfg.hwaccel, e);
+        logm("hwaccel \"%s\" unavailable: %s (ffmpeg -hwaccels for the list)", g.cfg.hwaccel, e);
         if (!g.no_display)
             return 1;
-        logm("mode -n : on continue sans décodage matériel (aucune image ne sera produite)");
+        logm("mode -n: going on without hardware decoding (no frame will be produced)");
     }
 
     if (!g.no_display && kms_init() < 0) {
@@ -110,9 +110,9 @@ int main(int argc, char **argv)
         pthread_create(&g.cam[i].th, NULL, cam_thread, &g.cam[i]);
 
     for (int i = 0; i < g.cfg.outputs; i++)
-        logm("%s%s, cam%d", out_tag(i), g.out[i].connected ? g.out[i].desc : "pas d'écran",
+        logm("%s%s, cam%d", out_tag(i), g.out[i].connected ? g.out[i].desc : "no screen",
              g.out[i].selected + 1);
-    logm("prêt : %d entrées, %d sortie(s), latence SRT %d ms. Ctrl+C pour quitter.",
+    logm("ready: %d inputs, %d output(s), SRT latency %d ms. Ctrl+C to quit.",
          g.cfg.cameras, g.cfg.outputs, g.cfg.srt_latency_ms);
 
     int64_t next_stats = now_us() + (int64_t)g.cfg.stats_interval_s * 1000000;
@@ -143,13 +143,13 @@ int main(int argc, char **argv)
                     sb_printf(&line, "%s ", state_name[c->state]);
             }
             pthread_mutex_unlock(&g.lock);
-            logm("%s| CMA libre %ld Mo | RAM dispo %ld Mo | %.1f °C", line.b ? line.b : "",
+            logm("%s| CMA free %ld MB | RAM available %ld MB | %.1f °C", line.b ? line.b : "",
                  meminfo_kb("CmaFree") / 1024, meminfo_kb("MemAvailable") / 1024, soc_temp());
             free(line.b);
         }
     }
 
-    logm("arrêt en cours...");
+    logm("stopping...");
     pthread_mutex_lock(&g.lock);
     pthread_cond_broadcast(&g.cond);
     pthread_mutex_unlock(&g.lock);
@@ -164,6 +164,6 @@ int main(int argc, char **argv)
     av_buffer_unref(&g.hwdev);
     kms_close();
     avformat_network_deinit();
-    logm("terminé.");
+    logm("done.");
     return 0;
 }

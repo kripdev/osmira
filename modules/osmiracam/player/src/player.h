@@ -1,7 +1,7 @@
 /*
  * osmiracam-player — shared types, global state and functions of the modules.
  *
- * Modules (see README, "Organisation du code"):
+ * Modules (see README, section 7):
  *   main.c       start-up, periodic stats line, shutdown
  *   util.c       time, log, threads, text buffer, JSON strings
  *   sysinfo.c    hardware figures (memory, CMA, temperature)
@@ -34,7 +34,7 @@
 #define LABEL_MAX 96
 
 /* ------------------------------------------------------------------ */
-/* Types et état global                                                */
+/* Types and global state                                              */
 /* ------------------------------------------------------------------ */
 
 typedef enum { TALLY_OFF = 0, TALLY_PVW, TALLY_PGM } tally_t;
@@ -48,19 +48,19 @@ struct cam {
     char url[512];
     int latency_ms;           /* SRT latency of this input, -1: [general] value */
     SRTSOCKET srt_sock;       /* libsrt socket of the open input (g.lock), or invalid */
-    /* protégé par g.lock */
+    /* protected by g.lock */
     char label[LABEL_MAX];
     tally_t tally;
     cstate_t state;
-    AVFrame *latest;          /* dernière image décodée (DRM PRIME) */
-    uint64_t seq;             /* incrémenté à chaque nouvelle image */
+    AVFrame *latest;          /* latest decoded frame (DRM PRIME) */
+    uint64_t seq;             /* incremented at each new frame */
     int64_t last_frame_us;
     double fps, mbps;
     int width, height;
     unsigned connects, decode_errors;
     char codec[16], decoder[32];  /* of the current stream, empty before the first one */
     char last_error[160];
-    /* privé au thread de la caméra */
+    /* private to the thread of the camera */
     pthread_t th;
     volatile int64_t deadline_us;
     /* set by POST /input/N: drop the current connection and use the new URL */
@@ -93,7 +93,7 @@ struct config {
 
 /* One video output, as the other modules see it (KMS details in kms.h). */
 struct output {
-    /* protégé par g.lock */
+    /* protected by g.lock */
     int selected;             /* input shown, 0..cfg.cameras-1 */
     int64_t switch_req_us;
     double last_switch_ms;
@@ -124,12 +124,12 @@ void logm(const char *fmt, ...);
 void sleep_ms(int ms);
 void set_rt(void);
 
-/* tampon de texte extensible */
+/* growable text buffer */
 struct sbuf { char *b; size_t n, cap; };
 void sb_printf(struct sbuf *s, const char *fmt, ...);
 void sb_json_str(struct sbuf *s, const char *str);
 void clean_label(char *dst, const char *src);
-/* Log prefix of an output: "" with a single output, "sortie N : " otherwise. */
+/* Log prefix of an output: "" with a single output, "output N: " otherwise. */
 const char *out_tag(int idx);
 
 /* sysinfo.c */
