@@ -47,9 +47,6 @@
                 {% elif dest.online and dest.screen %}
                   <span class="os-routing__meta os-mono" title="screen of this output">{{ dest.screen }}</span>
                 {% endif %}
-                {% if dest.online and dest.connected is not false and dest.shown and dest.selected and dest.shown != dest.selected %}
-                  <span class="os-routing__meta os-routing__meta--warning" title="source actually on this output">Showing {{ dest.shown }}</span>
-                {% endif %}
               </div>
             </th>
           {% endfor %}
