@@ -54,6 +54,8 @@ supervisé depuis un serveur central.
 
 ## Hors périmètre (pour l'instant)
 
-- Authentification forte / multi-tenant.
+- Authentification (ni jeton de node, ni mot de passe ; les mots de passe des
+  caméras sont servis en clair par l'API) et multi-tenant : **le Core doit
+  rester sur un réseau de confiance (réseau local ou VPN)** tant qu'il n'y en
+  a pas (décision du 2026-12-14).
 - Enregistrement, ré-encodage, mélange vidéo.
-- Lancement automatique au démarrage (systemd) : viendra après la maquette.

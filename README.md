@@ -10,7 +10,8 @@ n'est pas un module.
 |---|---|
 | **OsmiraCam** | Poste cadreur : affichage d'une caméra PTZ parmi plusieurs, bascule instantanée, pilotage à la manette (Raspberry Pi) |
 | **OsmiraView** | Multiview (futur, PC Windows avec GPU) |
-| **MediaMTX** | Serveur média externe, relié par un adapter |
+| **mediamtx** | Adapter du serveur média externe MediaMTX : lecture de son API, chemins tirés (ADR 0027) |
+| **osmirabars** | Mires de test faites par FFmpeg, chacune une source générée (ADR 0029) |
 | Réalisation, mixage… | Modules futurs |
 
 Vocabulaire (node, agent, module, instance, adapter…) : [glossaire](docs/glossary.md).

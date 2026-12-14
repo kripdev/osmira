@@ -12,7 +12,7 @@ its groups), restarted 5 s after a failure.
 |---|---|---|---|
 | `/opt/osmira/core-venv` | the Core and the drivers, copied exactly from `core/uv.lock`, on Debian's `python3` | rebuilt | removed |
 | `/etc/osmira/core.env` | settings (root, readable by `osmira`) | kept | **kept** |
-| `/var/lib/osmira-core/osmiracore.db` | the database | backed up, then migrated by the new version | **kept** |
+| `/var/lib/osmira-core/osmiracore.db` | the database | backed up; recreated by hand when the model changes (no migrations) | **kept** |
 | `/var/lib/osmira-core/backups/` | one copy before each update, the 5 newest kept | | **kept** |
 | journal | `journalctl -u osmira-core` | | |
 

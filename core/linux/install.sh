@@ -147,7 +147,7 @@ import_database() {
 }
 
 # A consistent copy of the database (SQLite backup API: a journal left by a
-# crash is taken into account), before an update may migrate it.
+# crash is taken into account), before an update.
 backup_database() {
     local db target
     db=$(setting OSMIRACORE_DB_PATH)
@@ -168,7 +168,7 @@ PY
     chown -R "$USER_NAME":"$USER_NAME" "$BACKUP_DIR"
 }
 
-# Waits until the API answers (the database is migrated at start).
+# Waits until the API answers.
 check_health() {
     local host port url
     host=$(setting UVICORN_HOST)
