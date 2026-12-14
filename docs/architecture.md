@@ -130,7 +130,9 @@ Adapter ── the module's language (local HTTP, file, API) ─► Module
     frozen + "NO SIGNAL" on loss;
   - local HTTP API: `/status`, `/select/N`, `/output/M/select/N`,
     `/tally/N/off|pvw|pgm`, `/label/N`, `/input/N`;
-  - several video outputs (1 to 4), one display thread per screen.
+  - several video outputs (1 to 4), one display thread per screen; screens
+    followed live (kernel hotplug events, ADR 0030), output N on the N-th
+    port with `connector = auto`.
 
 ## Communication Core ↔ agent (ADR 0005, API: [api.md](api.md))
 

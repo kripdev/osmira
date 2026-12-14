@@ -12,6 +12,8 @@
  * Usage: osmiracam-player [-n] [file.conf]
  *   -n: no display (decoding + API only, for diagnosis)
  */
+#include <errno.h>
+#include <poll.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,6 +24,57 @@
 #include "player.h"
 
 struct state g;
+
+/* ------------------------------------------------------------------ */
+/* Screens plugged and unplugged (ADR 0030)                            */
+/* ------------------------------------------------------------------ */
+
+static void output_start(int oi)
+{
+    struct output *out = &g.out[oi];
+    out->stop = false;
+    if (pthread_create(&out->th, NULL, display_thread, (void *)(intptr_t)oi) == 0)
+        out->running = true;
+}
+
+static void output_stop(int oi)
+{
+    struct output *out = &g.out[oi];
+    if (out->running) {
+        pthread_mutex_lock(&g.lock);
+        out->stop = true;
+        pthread_cond_broadcast(&g.cond);
+        pthread_mutex_unlock(&g.lock);
+        pthread_join(out->th, NULL);
+        out->running = false;
+    }
+    kms_output_release(oi);
+}
+
+/* Read the screens again and follow them: probe and retry after a kernel
+ * hotplug event, cheap reading otherwise (fallback without events). */
+static void rescan(bool probe, bool retry)
+{
+    for (int oi = 0; oi < g.cfg.outputs; oi++) {
+        const char *tag = out_tag(oi);
+        char was[sizeof g.out[0].desc];
+        snprintf(was, sizeof was, "%s", g.out[oi].desc);
+        enum screen_change ch = kms_output_check(oi, probe, retry);
+        if (ch == SCREEN_GONE || ch == SCREEN_CHANGED) {
+            output_stop(oi);
+            logm("%sscreen %s: %s", tag, ch == SCREEN_GONE ? "unplugged" : "changed", was);
+        }
+        if (ch == SCREEN_NEW || ch == SCREEN_CHANGED) {
+            if (kms_output_try(oi, probe) == 0) {
+                output_start(oi);
+                logm("%sscreen plugged: %s, cam%d", tag, g.out[oi].desc,
+                     g.out[oi].selected + 1);
+            } else {
+                logm("%sscreen refused: %s", tag, g.out[oi].reason);
+            }
+        }
+    }
+}
 
 /* ------------------------------------------------------------------ */
 /* main                                                                */
@@ -105,19 +158,42 @@ int main(int argc, char **argv)
 
     for (int i = 0; i < g.cfg.outputs; i++)
         if (g.out[i].connected)
-            pthread_create(&g.out[i].th, NULL, display_thread, (void *)(intptr_t)i);
+            output_start(i);
     for (int i = 0; i < g.cfg.cameras; i++)
         pthread_create(&g.cam[i].th, NULL, cam_thread, &g.cam[i]);
 
     for (int i = 0; i < g.cfg.outputs; i++)
-        logm("%s%s, cam%d", out_tag(i), g.out[i].connected ? g.out[i].desc : "no screen",
+        logm("%s%s, cam%d", out_tag(i),
+             g.no_display ? "no display (-n)" : g.out[i].connected ? g.out[i].desc : g.out[i].reason,
              g.out[i].selected + 1);
     logm("ready: %d inputs, %d output(s), SRT latency %d ms. Ctrl+C to quit.",
          g.cfg.cameras, g.cfg.outputs, g.cfg.srt_latency_ms);
 
+    /* screens followed through the kernel hotplug events; without them (no
+     * netlink socket), read every 2 s without asking the screens */
+    int hp = -1;
+    if (!g.no_display && (hp = kms_hotplug_open()) < 0)
+        logm("hotplug: no kernel events (%s): screens read every 2 s", strerror(errno));
+    int64_t rescan_at = 0, next_read = now_us() + 2000000;
+
     int64_t next_stats = now_us() + (int64_t)g.cfg.stats_interval_s * 1000000;
     while (!g.quit) {
-        usleep(100000);
+        if (hp >= 0) {
+            struct pollfd p = { .fd = hp, .events = POLLIN };
+            /* an HDMI plug bounces: rescan 500 ms after the last event */
+            if (poll(&p, 1, 100) > 0 && kms_hotplug_read(hp))
+                rescan_at = now_us() + 500000;
+            if (rescan_at && now_us() >= rescan_at) {
+                rescan_at = 0;
+                rescan(true, true);
+            }
+        } else {
+            usleep(100000);
+            if (!g.no_display && now_us() >= next_read) {
+                next_read = now_us() + 2000000;
+                rescan(false, false);
+            }
+        }
         if (g.cfg.stats_interval_s > 0 && now_us() >= next_stats) {
             next_stats += (int64_t)g.cfg.stats_interval_s * 1000000;
             struct sbuf line = { 0 };
@@ -154,8 +230,10 @@ int main(int argc, char **argv)
     pthread_cond_broadcast(&g.cond);
     pthread_mutex_unlock(&g.lock);
     for (int i = 0; i < g.cfg.outputs; i++)
-        if (g.out[i].connected)
+        if (g.out[i].running)
             pthread_join(g.out[i].th, NULL);
+    if (hp >= 0)
+        close(hp);
     for (int i = 0; i < g.cfg.cameras; i++)
         pthread_join(g.cam[i].th, NULL);
     http_stop();

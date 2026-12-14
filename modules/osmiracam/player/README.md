@@ -98,8 +98,9 @@ waiting / disabled), `signal`, `fps`, `mbps`, `connects` (nombre de connexions r
 `hevc`, `h264_v4l2m2m`…), `last_error` ; plus `last_switch_ms` et un bloc `system`
 (RAM, swap, CMA libre, température).
 
-`outputs` décrit chaque sortie vidéo : `output`, `connected` (écran trouvé au
-démarrage), `screen` (`"HDMI-A-1 1920x1080@50"`, `null` sans écran), `active`
+`outputs` décrit chaque sortie vidéo : `output`, `connected` (un écran est
+affiché, suivi en direct), `screen` (`"HDMI-A-1 1920x1080@50"`, `null` sans écran),
+`reason` (pourquoi il n'y a pas d'écran, `null` avec un écran, ADR 0030), `active`
 (entrée affichée), `last_switch_ms`. Les champs `active`, `output` et
 `last_switch_ms` de la racine concernent la sortie 1.
 
@@ -148,14 +149,19 @@ configuration (retour aux valeurs du fichier au prochain lancement).
   dans `inputs`, et les routes refusent un numéro hors de 1…`cameras`.
 - `outputs` : nombre de sorties vidéo, de 1 à 4 (défaut 1). La sortie 1 se règle
   dans `[general]` (`connector`, `hdmi_mode`, `video_plane`, `start_camera`), les
-  autres dans `[output2]`… avec les mêmes clés. `connector = auto` prend le premier
-  écran branché qui n'est pas déjà pris (les noms explicites passent d'abord). Une
-  sortie sans écran au démarrage est signalée (« output 2: no screen ») et garde
-  sa caméra choisie ; osmiracam-player ne s'arrête que si aucune sortie n'a d'écran. Un écran
-  branché ensuite n'est vu qu'au redémarrage de osmiracam-player.
+  autres dans `[output2]`… avec les mêmes clés. `connector = auto` est une
+  prise fixe (ADR 0030) : la sortie N prend le N-ième connecteur de la carte (sortie 1 =
+  HDMI-A-1, sortie 2 = HDMI-A-2 sur un Pi 4), même avec une seule sortie ; un nom
+  (`connector = HDMI-A-2`) choisit la prise. Les écrans sont suivis en direct
+  (événements hotplug du noyau) : un écran branché est ouvert (« output 2: screen
+  plugged: … »), un écran débranché libère la sortie, qui garde sa caméra choisie.
+  osmiracam-player démarre même sans aucun écran. Une sortie sans image donne sa
+  raison dans le journal et dans `/status` (`reason`). Sur un Pi 4, allumer ou
+  éteindre une sortie fait passer l'autre écran au noir quelques secondes.
 - `srt_latency_ms` : latence par défaut des entrées (`latency_ms` dans `[camN]` la remplace), en **millisecondes** (converti pour FFmpeg, qui attend des µs).
   Ne pas mettre `latency=` dans les URL. Côté MediaMTX : `srtMinLatency: 20ms`.
-- `hdmi_mode` : `1920x1080@50`, un numéro de mode, ou `auto`. 50 Hz conseillé
+- `hdmi_mode` : `1920x1080@50`, un numéro de mode, ou `auto` (mode préféré de l'écran).
+  Un écran qui n'offre pas le mode demandé reste sans image (`reason`). 50 Hz conseillé
   aussi pour les flux 25p (moins d'attente du vblank).
 - `video_plane` : `auto` essaie le plan primaire puis les overlays.
 - `extra_hw_frames` : images en plus par décodeur (~3 Mo de CMA chacune).
@@ -196,7 +202,7 @@ configuration, caméras, verrou `g.lock`) et les fonctions appelées d'un module
 | `config.c` | valeurs par défaut, lecture de `osmiracam-player.conf` |
 | `srt_hooks.c` | contournements libsrt (ADR 0012) et stats SRT côté réception (ADR 0013) |
 | `input.c` | un thread par entrée : réception SRT, décodage matériel, dernière image |
-| `kms.h`, `kms.c` | sorties DRM/KMS : connecteurs, modes, plans (un plan = une sortie), framebuffers |
+| `kms.h`, `kms.c` | sorties DRM/KMS : connecteurs, modes, plans (un plan = une sortie), framebuffers, écrans branchés à chaud (ADR 0030) |
 | `osd.h`, `osd.c` | calques cairo : bordure tally, UMD, NO SIGNAL |
 | `display.c` | un thread d'affichage par sortie : montre sa caméra, mesure la bascule |
 | `http.c` | API HTTP locale (`/status`, `/select`, `/tally`, `/label`, `/input`) |

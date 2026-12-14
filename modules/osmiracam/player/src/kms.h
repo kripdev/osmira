@@ -44,11 +44,15 @@ struct kms_dev {
     pthread_mutex_t lock;
 };
 
-/* One output: only its display thread touches it once kms_init() is done. */
+/* One output. While it is on, only its display thread touches it; the main
+ * thread sets it up and frees it when no display thread runs (hotplug). */
 struct kms_out {
     int idx;                       /* 0..MAX_OUTPUTS-1 */
     bool on;                       /* screen found and modeset done */
-    uint32_t conn, crtc;
+    uint32_t conn, crtc;           /* conn: chosen once at start, 0 if none */
+    char conn_name[32];            /* "HDMI-A-2" */
+    bool refused;                  /* its screen was refused (mode...): not tried
+                                      again before a hotplug event */
     int crtc_idx;
     drmModeModeInfo mode;
     uint32_t mode_blob;

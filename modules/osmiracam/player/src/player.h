@@ -97,10 +97,13 @@ struct output {
     int selected;             /* input shown, 0..cfg.cameras-1 */
     int64_t switch_req_us;
     double last_switch_ms;
-    /* set at start (kms_init), read-only afterwards */
     bool connected;           /* a screen is driven by this output */
     char desc[64];            /* "HDMI-A-1 1920x1080@50", empty without a screen */
-    pthread_t th;             /* display thread, if connected */
+    char reason[96];          /* why there is no screen, empty with one */
+    bool stop;                /* asks the display thread to end (screen unplugged) */
+    /* main thread only */
+    bool running;             /* the display thread runs */
+    pthread_t th;
 };
 
 struct state {
@@ -154,10 +157,25 @@ void *display_thread(void *arg);
 /* Is input idx shown on one of the outputs? (under g.lock) */
 bool input_shown(int idx);
 
-/* kms.c (rest of the KMS interface in kms.h): opens the outputs, sets
- * g.out[].connected/desc; fails only if no output has a screen. */
+/* kms.c (rest of the KMS interface in kms.h). kms_init() opens the DRM device
+ * and the outputs that have a screen, setting g.out[].connected/desc/reason;
+ * it fails only when there is no usable DRM device. */
 int kms_init(void);
 void kms_close(void);
+/* Screens plugged or unplugged while running (ADR 0030), main thread only. */
+enum screen_change { SCREEN_SAME, SCREEN_GONE, SCREEN_CHANGED, SCREEN_NEW };
+/* what changed on the connector of output oi (probe: ask the screen again;
+ * retry: try a screen that was refused, after a hotplug event) */
+enum screen_change kms_output_check(int oi, bool probe, bool retry);
+/* opens output oi on its screen: 0, or -1 with g.out[oi].reason */
+int kms_output_try(int oi, bool probe);
+/* switches output oi off (its display thread, before it ends) */
+void kms_output_off(int oi);
+/* frees output oi once its display thread has ended */
+void kms_output_release(int oi);
+/* kernel hotplug events: socket (or -1), and "a DRM hotplug was read" */
+int kms_hotplug_open(void);
+bool kms_hotplug_read(int fd);
 
 /* http.c */
 bool http_start(int port);

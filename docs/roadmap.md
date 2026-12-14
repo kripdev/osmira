@@ -56,13 +56,13 @@ affichée depuis le Core. Pas de pilotage PTZ à cette étape.
 - [x] Agent : une caméra par sortie (sélections du Core pour chaque sortie).
 - [x] Essai à deux écrans (deux sorties HDMI du Pi 4) : les deux en
   1920x1080@50 le 2026-12-07, une fois l'EDID de l'écran lu sur les deux ports.
-- [ ] Lecteur : si le mode demandé (`hdmi_mode`) n'existe pas sur un écran,
-  prendre son mode préféré (et le journaliser) au lieu de laisser la sortie
-  éteinte. Vu le 2026-12-07 : écran sur une autre entrée au démarrage, pas
+- [x] ~~Lecteur : si le mode demandé (`hdmi_mode`) n'existe pas sur un écran,
+  prendre son mode préféré~~ écarté : la sortie reste éteinte et la raison
+  est remontée au Core (ADR 0030). Vu le 2026-12-07 : écran sur une autre entrée au démarrage, pas
   d'EDID, modes de secours seulement (1024x768 au mieux).
-- [ ] Lecteur : relire les écrans quand on en branche un (hotplug) ;
-  aujourd'hui les modes ne sont lus qu'au démarrage du lecteur, il faut
-  redémarrer l'agent.
+- [x] Lecteur : relire les écrans quand on en branche un (hotplug), ADR 0030 :
+  événements du noyau, sortie libérée au débranchement, démarrage sans écran,
+  `connector = auto` = prise fixe.
 - [x] Core : état de chaque sortie dans l'interface (matrice : écran, « no screen »,
   « showing … » ; page Stations : une ligne par sortie).
 - [x] Core : fermer les flux SSE à l'arrêt (l'ancien processus uvicorn
