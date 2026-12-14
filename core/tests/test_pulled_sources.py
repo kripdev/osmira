@@ -253,6 +253,7 @@ def test_pulled_paths_are_listed_without_any_report(mtx):
 
 FORM = {
     "label": "CAM 6",
+    "enabled": "true",
     "path": "media_server",
     "media_instance_id": "mtx",
     "stream_id": "cam6",

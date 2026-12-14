@@ -294,6 +294,7 @@ def test_create_a_source_from_a_media_server_with_the_form(client, mtx):
     form = {
         "id": "cam1",
         "label": "CAM 1",
+        "enabled": "true",
         "path": "media_server",
         "media_instance_id": "mtx",
         "stream_id": "cam1",

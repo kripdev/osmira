@@ -69,7 +69,11 @@ def build_osmirabars_config(session: Session, instance_id: str) -> OsmirabarsCon
     where it goes: the media server's SRT address and path, or its port."""
     instance = osmirabars.get_generator_instance(session, instance_id)
     header = ConfigInstanceHeader(id=instance.id, label=instance.label, outputs=0)
-    patterns = [_pattern(source) for source in osmirabars.generated_sources(session, instance_id)]
+    patterns = [
+        _pattern(source)
+        for source in osmirabars.generated_sources(session, instance_id)
+        if source.enabled  # a disabled pattern is stopped (ADR 0031)
+    ]
     content = {"instance": header.model_dump(), "patterns": [p.model_dump() for p in patterns]}
     return OsmirabarsConfig(instance=header, version=fingerprint(content), patterns=patterns)
 
@@ -129,7 +133,8 @@ def build_mediamtx_config(session: Session, instance_id: str) -> MediaMtxConfig:
 def build_instance_config(session: Session, instance_id: str) -> InstanceConfig:
     """Sources the instance may show, in position order (it decodes a window
     of them, ADR 0022), how to drive those it may control, and its gamepad
-    settings, with a content version."""
+    settings, with a content version. Disabled sources (ADR 0031) are left
+    out; their ids are listed so that an output choosing one shows nothing."""
     instance = instances.get_instance(session, instance_id)
     rows = session.execute(
         select(Right, Source)
@@ -153,7 +158,9 @@ def build_instance_config(session: Session, instance_id: str) -> InstanceConfig:
             control=_control(session, source) if right.control else None,
         )
         for right, source in rows
+        if source.enabled
     ]
+    disabled = [source.id for _right, source in rows if not source.enabled]
     instance_out = ConfigInstanceHeader(
         id=instance.id, label=instance.label, outputs=instance.outputs
     )
@@ -163,11 +170,14 @@ def build_instance_config(session: Session, instance_id: str) -> InstanceConfig:
         "sources": [c.model_dump() for c in config_sources],
         "input": config_input.model_dump(),
     }
+    if disabled:  # absent when empty: the versions of existing configurations stay
+        content["disabled_sources"] = disabled
     return InstanceConfig(
         instance=instance_out,
         version=fingerprint(content),
         sources=config_sources,
         input=config_input,
+        disabled_sources=disabled,
     )
 
 

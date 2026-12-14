@@ -62,6 +62,7 @@ def to_out(
     return SourceOut(
         id=source.id,
         label=source.label,
+        enabled=source.enabled,
         media=media,
         received=received,
         server_stream=server_stream,
@@ -193,12 +194,15 @@ class PulledPath:
 PUBLISHER = "publisher"
 
 
-def published_paths(session: Session, server_id: str) -> list[PulledPath]:
+def published_paths(
+    session: Session, server_id: str, *, include_disabled: bool = False
+) -> list[PulledPath]:
     """Paths of the test patterns published to this server (ADR 0029), by name;
-    their `url` is "publisher"."""
+    their `url` is "publisher". Disabled patterns (ADR 0031) only with
+    `include_disabled` (paths they reserve)."""
     wanted: dict[str, PulledPath] = {}
     for source in osmirabars.published_on(session, server_id):
-        if source.media_stream_id:
+        if source.media_stream_id and (source.enabled or include_disabled):
             entry = wanted.setdefault(
                 source.media_stream_id, PulledPath(source.media_stream_id, PUBLISHER)
             )
@@ -206,18 +210,28 @@ def published_paths(session: Session, server_id: str) -> list[PulledPath]:
     return [wanted[path] for path in sorted(wanted)]
 
 
-def osmira_paths(session: Session, server_id: str) -> list[PulledPath]:
-    """Every path Osmira keeps on this server: pulled and published, by name."""
+def osmira_paths(
+    session: Session, server_id: str, *, include_disabled: bool = False
+) -> list[PulledPath]:
+    """Every path Osmira keeps on this server: pulled and published, by name.
+    `include_disabled`: also those of disabled sources, which keep them
+    reserved (ADR 0031)."""
     return sorted(
-        pulled_paths(session, server_id) + published_paths(session, server_id),
+        pulled_paths(session, server_id, include_disabled=include_disabled)
+        + published_paths(session, server_id, include_disabled=include_disabled),
         key=lambda p: p.path,
     )
 
 
-def pulled_paths(session: Session, server_id: str) -> list[PulledPath]:
-    """Paths the agent of this media server keeps (ADR 0027), sorted by name."""
+def pulled_paths(
+    session: Session, server_id: str, *, include_disabled: bool = False
+) -> list[PulledPath]:
+    """Paths the agent of this media server keeps (ADR 0027), sorted by name.
+    A disabled source (ADR 0031) asks for none, unless `include_disabled`."""
     wanted: dict[str, PulledPath] = {}
     for source in sources_of_server(session, server_id):
+        if not (source.enabled or include_disabled):
+            continue
         if source.media_pull_url and source.media_stream_id and source.generator is None:
             entry = wanted.setdefault(
                 source.media_stream_id,
@@ -300,7 +314,7 @@ def _check_osmira_path(
 ) -> None:
     """A path Osmira keeps (pulled from `wanted`, or "publisher"): no other
     source asks it another way, and it is not a path of the MediaMTX configuration."""
-    others = [p for p in osmira_paths(session, server.id) if p.path == path]
+    others = [p for p in osmira_paths(session, server.id, include_disabled=True) if p.path == path]
     mine = [p for p in others if p.sources == [source.id]]
     # One sender per path: two patterns never publish to the same one.
     clashing = [p for p in others if p not in mine and (p.url != wanted or wanted == PUBLISHER)]
@@ -341,6 +355,7 @@ def _apply(
     generator = data.generator
     maker = osmirabars.get_generator_instance(session, generator.instance_id) if generator else None
     source.label = data.label.strip()
+    source.enabled = data.enabled
     source.media_path = media.path
     if media.path == "media_server":
         server = session.get(Instance, media.media_instance_id)

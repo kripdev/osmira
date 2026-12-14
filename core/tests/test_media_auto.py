@@ -77,6 +77,7 @@ def test_a_declared_codec_is_kept(setup):
 def test_form_blank_fields_mean_auto(setup):
     form = {
         "label": "CAM 1",
+        "enabled": "true",
         "path": "direct",
         "srt_url": "srt://m",
         "latency_ms": "40",

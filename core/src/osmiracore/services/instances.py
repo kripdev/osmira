@@ -120,7 +120,7 @@ def update_instance(
     labels.check_free(session, Instance, data.label, "instance", instance_id)
     _check_fits(session, data, instance_id, codec_of)
     if data.node_id is None and instance.node_id is not None:
-        pulled = sources.osmira_paths(session, instance_id)
+        pulled = sources.osmira_paths(session, instance_id, include_disabled=True)
         if pulled:
             users = sorted({s for p in pulled for s in p.sources})
             raise ConflictError(

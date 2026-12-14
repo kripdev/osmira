@@ -6,6 +6,7 @@
   "no_signal": "Decoded, no signal",
   "idle": "Allowed, not decoded",
   "forbidden": "No view right",
+  "disabled": "Source disabled",
 } -%}
 {#- Reloaded every second: switches made elsewhere (API, gamepad) and the
     instances' acknowledgements show up quickly. While a switch waits for
@@ -64,14 +65,14 @@
             {% set state = dest.cells.get(source.source_id, "forbidden") %}
             {% set what = source.label ~ " → " ~ dest.instance_id ~ " out " ~ dest.output ~ ": " ~ STATE_TEXT[state] %}
             <td>
-              {% if state != "forbidden" %}
+              {% if state not in ("forbidden", "disabled") %}
                 <button class="os-route os-route--{{ state }}" title="{{ what }}" aria-label="{{ what }}"
                         hx-post="/routing/select" hx-target="#grid" hx-swap="outerHTML"
                         hx-trigger="pointerdown[buttons==1], click[!detail]" hx-sync="#grid:replace"
                         hx-vals='{"instance_id": "{{ dest.instance_id }}", "output": "{{ dest.output }}", "source_id": "{{ source.source_id }}"}'
                         aria-pressed="{{ 'true' if state == 'shown' else 'false' }}"></button>
               {% else %}
-                <span class="os-route os-route--forbidden" title="{{ what }}" aria-label="{{ what }}"></span>
+                <span class="os-route os-route--{{ state }}" title="{{ what }}" aria-label="{{ what }}"></span>
               {% endif %}
             </td>
           {% endfor %}

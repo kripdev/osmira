@@ -23,6 +23,8 @@
                        example="CAM 1") %}
         <input id="label" name="label" value="{{ form.label }}" required maxlength="64">
       {% endcall %}
+      <label class="os-check os-field--wide"><input type="checkbox" name="enabled" value="true" {% if form.enabled %}checked{% endif %}>
+        <span>Enabled</span>{{ ui.help_button("enabled", "Enabled", "A disabled source stays here with its rights and routing, greyed out, but no instance receives it; a pulled source is no longer pulled.") }}</label>
     </div>
   </section>
 
