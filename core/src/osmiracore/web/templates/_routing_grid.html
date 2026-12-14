@@ -42,7 +42,7 @@
                       title="{{ 'online' if dest.online else 'offline' }}"></span>{{ dest.instance_label or dest.instance_id }}</span>
                 <span class="os-routing__meta">Out {{ dest.output }}</span>
                 {% if dest.online and dest.connected is false %}
-                  <span class="os-routing__meta os-routing__meta--warning" title="no screen found when the player started; the choice is kept">No screen</span>
+                  <span class="os-routing__meta os-routing__meta--warning" title="{{ dest.reason or 'no screen' }}; the choice is kept">No screen</span>
                 {% elif dest.online and dest.screen %}
                   <span class="os-routing__meta os-mono" title="screen of this output">{{ dest.screen }}</span>
                 {% endif %}

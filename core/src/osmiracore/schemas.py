@@ -615,6 +615,7 @@ class MatrixDestination(StrictModel):
     # What the instance reports for this output (None: unknown, e.g. offline).
     connected: bool | None = None
     screen: str | None = None
+    reason: str | None = None  # why there is no screen (ADR 0030)
     shown: str | None = None
     # source id -> state of the cell (every source of the matrix).
     cells: dict[str, CellState] = Field(default_factory=dict)
@@ -667,8 +668,9 @@ class PlayerOutput(LenientModel):
     """One video output of the instance, as its player reports it."""
 
     output: int
-    connected: bool | None = None  # a screen was found when the player started
+    connected: bool | None = None  # a screen is on this output (followed live, ADR 0030)
     screen: str | None = None  # "HDMI-A-1 1920x1080@50", None without a screen
+    reason: str | None = None  # why no screen ("no screen on HDMI-A-2"); older player: None
     selected_source: str | None = None  # chosen by the Core, as the instance knows it
     shown_source: str | None = None  # actually on this output
 

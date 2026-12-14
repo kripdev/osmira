@@ -179,6 +179,7 @@ def two_output_body() -> dict:
             "output": 2,
             "connected": False,
             "screen": None,
+            "reason": "no screen on HDMI-A-2",
             "selected_source": "cam2",
             "shown_source": "cam2",
         },
@@ -219,13 +220,13 @@ def test_matrix_shows_what_each_output_reports(two_outputs):
 
     dest = two_outputs.get("/api/matrix").json()["destinations"]
 
-    assert [(d["connected"], d["screen"], d["shown"]) for d in dest] == [
-        (True, "HDMI-A-1 1920x1080@50", "cam1"),
-        (False, None, "cam2"),
+    assert [(d["connected"], d["screen"], d["reason"], d["shown"]) for d in dest] == [
+        (True, "HDMI-A-1 1920x1080@50", None, "cam1"),
+        (False, None, "no screen on HDMI-A-2", "cam2"),
     ]
     grid = two_outputs.get("/routing/grid").text
     assert "HDMI-A-1 1920x1080@50" in grid
-    assert "No screen" in grid
+    assert 'title="no screen on HDMI-A-2; the choice is kept">No screen' in grid
     assert "Showing cam1" in grid  # chosen cam2, the screen still shows cam1
 
 
@@ -252,7 +253,7 @@ def test_nodes_page_lists_each_output(two_outputs):
 
     assert 'title="HDMI-A-1 1920x1080@50"><b>Out 1</b>' in groups
     assert '<b>Out 2</b> <span class="os-out__problem">No screen</span>' in groups
-    assert "cam2 kept" in groups
+    assert 'title="no screen on HDMI-A-2; cam2 kept"' in groups
 
 
 def test_status_is_deleted_with_its_node(setup):

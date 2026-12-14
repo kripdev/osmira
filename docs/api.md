@@ -298,7 +298,8 @@ outside the versioned configuration.
   "destinations": [
     {"instance_id": "cam-op1", "instance_label": "Cadreur 1", "output": 1,
      "selected": "cam2", "allowed": ["cam1", "cam2", "cam3", "cam4"],
-     "online": true, "connected": true, "screen": "HDMI-A-1 1920x1080@50", "shown": "cam1",
+     "online": true, "connected": true, "screen": "HDMI-A-1 1920x1080@50", "reason": null,
+     "shown": "cam1",
      "cells": {"cam1": "shown", "cam2": "pending", "cam3": "ready",
                "cam4": "idle", "cam5": "forbidden"}}
   ]
@@ -306,7 +307,7 @@ outside the versioned configuration.
 ```
 
 `online`: the instance is reported by an online node. `connected`, `screen`,
-`shown`: what it reports about this output (`null` if unknown). `cells`:
+`reason`, `shown`: what it reports about this output (`null` if unknown). `cells`:
 state of each source on this output, the colour of the cell in the Matrix
 page, strongest first:
 
@@ -400,7 +401,7 @@ curl -N localhost:8000/api/nodes/panelTest/events
                               "latency_ms": 20, "buffer_ms": 1, "packets": 69041,
                               "lost": 5218, "retrans": 5972, "dropped": 173, "belated": 1495}}],
          "outputs": [{"output": 1, "connected": true, "screen": "HDMI-A-1 1920x1080@50",
-                      "selected_source": "cam2", "shown_source": "cam2"}]
+                      "reason": null, "selected_source": "cam2", "shown_source": "cam2"}]
        },
        "control": {"output": 1, "source_id": "cam2", "camera_error": null, "devices": []}
      }}
@@ -431,7 +432,9 @@ figures and curves a node does not measure.
   `osmiracam-player`; counters cumulative since the connection; `dropped` =
   packets that never arrived in time (damaged picture).
 - `player.outputs`: one entry per video output of the instance: `connected`
-  (screen found when the player started), `screen` (connector and mode),
+  (a screen is on it, followed live, ADR 0030), `screen` (connector and mode),
+  `reason` (why there is no screen, e.g. `no screen on HDMI-A-2`; `null` with
+  a screen or from an older player),
   `selected_source` (the Core's choice as the instance knows it),
   `shown_source` (what is really on it).
 - `metrics` (every 5 s): `cpu_pct`, `load1`, `cpu_mhz`, `temp_c`,

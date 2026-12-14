@@ -123,6 +123,7 @@ def build_matrix(
                     online=instance.id in (online or set()),
                     connected=state.connected if state else None,
                     screen=state.screen if state else None,
+                    reason=state.reason if state else None,
                     shown=shown,
                     cells=cells,
                 )
