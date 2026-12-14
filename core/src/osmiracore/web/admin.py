@@ -84,6 +84,9 @@ def source_list(
             "sources": views,
             "pulls": pulls,
             "delete_messages": {c.id: sources.delete_message(session, c) for c in rows},
+            "disable_messages": {
+                c.id: sources.disable_message(session, c) for c in rows if c.enabled
+            },
             # Media servers are instances too: one map gives every label.
             "instance_labels": {i.id: i.label for i in instances.list_instances(session)},
             "drivers": catalog.offered_drivers(session),
@@ -203,6 +206,17 @@ def source_update(
         )
     bus.sync(session)
     return _done(back_to(next_url, SOURCES_PAGE)[0])
+
+
+@router.post("/sources/{source_id}/enabled")
+def source_enabled(
+    session: SessionDep, bus: BusDep, source_id: str, enabled: Annotated[bool, Form()] = False
+) -> Response:
+    """The switch of a row of the Sources page (ADR 0031): applied at once,
+    then the page reloads (htmx), every column follows."""
+    sources.set_enabled(session, source_id, enabled)
+    bus.sync(session)
+    return Response(status_code=status.HTTP_204_NO_CONTENT, headers={"HX-Refresh": "true"})
 
 
 @router.post("/sources/{source_id}/delete")

@@ -29,7 +29,7 @@
     </thead>
     {% for source_id, items in groups %}
     <tbody>
-      <tr class="group"><th colspan="13"{% if source_id %} title="{{ source_id }}"{% endif %}>{{ cam(source_id) }}</th></tr>
+      <tr class="group"><th colspan="13"{% if source_id %} title="{{ source_id }}"{% endif %}>{{ cam(source_id) }}{% if source_id in names.disabled %} <span class="badge">disabled</span>{% endif %}</th></tr>
       {% for x in items %}
       <tr class="{{ 'ended' if not x.active }}">
         <td>

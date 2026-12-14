@@ -189,13 +189,15 @@ def _row(
         output=output,
         output_title=sources.computed_url(source, sources.srt_address_of(source.media_instance))
         or "",
-        badge=_badge(state, instance, online),
+        badge=_badge(state, instance, online, source.enabled),
     )
 
 
 def _badge(
-    state: PatternState | None, instance: Instance, online: bool
+    state: PatternState | None, instance: Instance, online: bool, enabled: bool = True
 ) -> tuple[str, str, str | None]:
+    if not enabled:
+        return ("neutral", "Disabled", "the source is disabled: the pattern is stopped")
     if not instance.enabled:
         return ("neutral", "Disabled", "the instance is disabled")
     if not online:

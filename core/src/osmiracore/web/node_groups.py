@@ -244,7 +244,8 @@ def osmirabars_card(
     early = _not_running(base, instance, report, node_online)
     if early is not None or report is None:
         return early or InstanceCard(**base, badge=Badge("warning", "Not reported"))
-    wanted = osmirabars.generated_sources(session, instance.id)
+    # A disabled pattern is stopped on purpose (ADR 0031): not counted.
+    wanted = [s for s in osmirabars.generated_sources(session, instance.id) if s.enabled]
     reported = report.status.patterns or {}
     states = {s.id: str((reported.get(s.id) or {}).get("state") or "") for s in wanted}
     facts = [

@@ -62,6 +62,8 @@ def resolve_period(request: Request, period: str, since: str | None, until: str 
 def _names(session: Session) -> dict[str, dict[str, str]]:
     return {
         "source": {c.id: c.label for c in sources.list_sources(session)},
+        # Disabled sources (ADR 0031): marked on their group.
+        "disabled": {c.id: c.label for c in sources.list_sources(session) if not c.enabled},
         "instance": {s.id: s.label for s in instances.list_instances(session)},
         "server": {s.id: s.label for s in mediamtx.list_servers(session)},
     }

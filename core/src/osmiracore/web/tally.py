@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from osmiracore.api.deps import BusDep, SessionDep
 from osmiracore.schemas import TallyIn, UmdIn
-from osmiracore.services import tally
+from osmiracore.services import sources, tally
 from osmiracore.services.errors import NotFoundError
 from osmiracore.web.templating import TEMPLATES
 
@@ -73,6 +73,8 @@ def _message(exc: Exception) -> str:
 def _context(session: SessionDep, error: str | None, saved: str | None = None) -> dict[str, object]:
     return {
         "states": tally.list_states(session),
+        # Disabled sources (ADR 0031): their tally is kept, not shown.
+        "disabled": {s.id for s in sources.list_sources(session) if not s.enabled},
         "instances": tally.instances_decoding(session),
         "error": error,
         "saved": saved,  # the row whose UMD was just saved gets a short green wash

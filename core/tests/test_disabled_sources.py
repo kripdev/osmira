@@ -174,3 +174,74 @@ def test_the_source_form_has_the_enabled_box(setup):
     assert response.status_code == 303, response.text
     assert setup.get("/api/sources/cam1").json()["enabled"] is False
     assert 'name="enabled" value="true" >' in setup.get("/sources/cam1").text
+
+
+# --- web pages (greyed out, switch) -----------------------------------------------
+
+
+def test_the_sources_page_switches_a_source_at_once(setup):
+    setup.put("/api/instances/panelTest/outputs/1/selection", json={"source_id": "cam1"})
+    html = setup.get("/sources").text
+    assert 'hx-post="/sources/cam1/enabled"' in html
+    # Disabling asks first, and says where it is shown.
+    assert "Shown on Cadreur 1 output 1: NO SIGNAL there." in html
+
+    response = setup.post("/sources/cam1/enabled")  # switch off: the box is not sent
+    assert (response.status_code, response.headers["hx-refresh"]) == (204, "true")
+    assert setup.get("/api/sources/cam1").json()["enabled"] is False
+
+    html = setup.get("/sources").text
+    row = html[html.index('href="/sources/cam1"') :].split("</tr>")[0]
+    assert "Disabled</span>" in row and "Disable CAM 1?" not in row  # enabling asks nothing
+    assert '<tr class="os-table__row--disabled">' in html
+
+    setup.post("/sources/cam1/enabled", data={"enabled": "true"})
+    assert setup.get("/api/sources/cam1").json()["enabled"] is True
+
+
+def test_the_disable_message_names_the_path_removed(setup):
+    pulled = {
+        "id": "cam6",
+        "label": "CAM 6",
+        "media": {
+            "path": "media_server",
+            "media_instance_id": "mtx",
+            "stream_id": "cam6",
+            "pull_url": PULL,
+        },
+    }
+    setup.post("/api/sources", json=pulled)
+    assert "Path cam6 is removed from MediaMTX." in setup.get("/sources").text
+
+
+def test_routing_greys_a_disabled_source(setup):
+    assert "Source disabled</li>" not in setup.get("/routing/grid").text  # legend: only if any
+    set_enabled(setup, "cam2", False)
+    html = setup.get("/routing/grid").text
+    assert '<tr class="os-routing__row--disabled">' in html
+    assert "Source disabled</li>" in html
+    assert "os-route--disabled" in html
+
+
+def test_other_pages_grey_a_disabled_source(setup):
+    set_enabled(setup, "cam2", False)
+    rights = setup.get("/instances/panelTest").text
+    assert "os-table__row--disabled" in rights and "Disabled</span>" in rights
+    tally = setup.get("/tally/table").text
+    assert "os-table__row--disabled" in tally
+    assert '"source_id": "cam2", "tally"' not in tally  # no tally buttons
+    assert '"source_id": "cam1", "tally"' in tally
+
+
+def test_a_disabled_pattern_shows_as_disabled(setup):
+    pattern = {
+        "id": "src-bars1",
+        "label": "BARS 1",
+        "media": {"path": "media_server", "media_instance_id": "mtx", "stream_id": "bars1"},
+        "generator": {"instance_id": "gen"},
+    }
+    setup.post("/api/sources", json=pattern)
+    set_enabled(setup, "src-bars1", False)
+    html = setup.get("/osmirabars/gen/patterns").text
+    assert "os-table__row--disabled" in html
+    assert "the pattern is stopped" in html
