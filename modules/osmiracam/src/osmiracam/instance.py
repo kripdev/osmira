@@ -282,11 +282,12 @@ class OsmiraCamInstance:
                 # The status goes at once, so that the Core's matrix sees the
                 # switch acknowledged (orange -> blue) without waiting.
                 self._context.report_now()
+                # The source really in that input: none for a disabled one (ADR 0031).
                 log.info(
                     "output %d: showing input %d (%s)",
                     output,
                     slot,
-                    self.selected.get(output) or "first viewable source",
+                    self._slot_source_id(slot) or "no source: black, NO SIGNAL",
                 )
                 return True
 

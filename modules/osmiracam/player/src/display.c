@@ -60,7 +60,9 @@ void *display_thread(void *arg)
 
         bool osd_dirty = !drawn_valid || osd_differs(&want, &drawn) || o->osd_force;
         bool new_frame = c->latest && c->seq && (sel != shown_cam || c->seq != shown_seq);
-        bool blank = !c->latest && sel != shown_cam;
+        /* No picture in this input: black, at a switch or when the input on
+           screen was pointed at another source (its last picture dropped). */
+        bool blank = !c->latest && (sel != shown_cam || cur);
 
         if (!osd_dirty && !new_frame && !blank) {
             struct timespec ts;

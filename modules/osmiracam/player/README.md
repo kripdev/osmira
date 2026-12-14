@@ -91,6 +91,10 @@ Chaque entrée a sa latence SRT (`latency_ms` dans `[camN]`, sinon
 
 Une entrée sans URL (`url =` vide dans la configuration) est désactivée :
 état `disabled`, NO SIGNAL si elle est affichée.
+Changer l'URL d'une entrée (ou la vider) efface sa dernière image : une
+sortie qui l'affiche passe au noir avec NO SIGNAL jusqu'à la première image
+de la nouvelle source, jamais l'image figée de l'ancienne. Une simple perte
+de signal garde, elle, la dernière image figée.
 
 `/status` contient, par caméra : `url`, `state` (connecting / connected / streaming /
 waiting / disabled), `signal`, `fps`, `mbps`, `connects` (nombre de connexions réussies),
