@@ -31,6 +31,12 @@ static char *status_json(void)
             sb_json_str(&s, o->desc);
         else
             sb_printf(&s, "null");
+        /* why there is no screen (ADR 0030), null with one */
+        sb_printf(&s, ",\"reason\":");
+        if (!o->connected && o->reason[0])
+            sb_json_str(&s, o->reason);
+        else
+            sb_printf(&s, "null");
         sb_printf(&s, ",\"active\":%d,\"last_switch_ms\":%.1f}", o->selected + 1,
                   o->last_switch_ms);
     }
