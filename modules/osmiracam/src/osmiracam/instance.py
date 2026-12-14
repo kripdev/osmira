@@ -84,6 +84,9 @@ class OsmiraCamInstance:
         # Input kept without a source while an output shows a disabled source
         # (ADR 0031): that output shows black and NO SIGNAL. None: not needed.
         self._blank: int | None = None
+        # Source each output is switching to (loaded, not decoded yet): part
+        # of the window until the switch ends, whatever the other outputs do.
+        self._switching: dict[int, str] = {}
         # From the Core, per source id (missing: tally off, the source's label).
         self.tally: dict[str, str] = {}
         self.umd: dict[str, str] = {}
@@ -161,6 +164,13 @@ class OsmiraCamInstance:
 
     async def _switch(self, output: int) -> None:
         """Bring the chosen source of `output` on screen (ADR 0022)."""
+        try:
+            await self._switch_to(output)
+        finally:
+            if self._select_tasks.get(output) is asyncio.current_task():
+                self._switching.pop(output, None)
+
+    async def _switch_to(self, output: int) -> None:
         config = self.config
         assert config is not None
         if self._is_blank(config, output):
@@ -170,6 +180,7 @@ class OsmiraCamInstance:
         if target is None:
             await self._push_select(1, output)
             return
+        self._switching[output] = target
         slot = self._slot_of(target)
         jump_now = False
         if slot is None:
@@ -297,7 +308,7 @@ class OsmiraCamInstance:
         config = self.config
         if config is None:
             return
-        shown = {**self._shown_ids(), **(targets or {})}
+        shown = {**self._shown_ids(), **self._switching, **(targets or {})}
         assignment = self._window_for(config, shown, self.assignment)
         if assignment != self.assignment:
             try:
