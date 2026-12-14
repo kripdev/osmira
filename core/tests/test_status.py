@@ -227,7 +227,10 @@ def test_matrix_shows_what_each_output_reports(two_outputs):
     grid = two_outputs.get("/routing/grid").text
     assert "HDMI-A-1 1920x1080@50" in grid
     assert 'title="no screen on HDMI-A-2; the choice is kept">No screen' in grid
-    assert "Showing cam1" in grid  # chosen cam2, the screen still shows cam1
+    # Chosen cam2, the screen still shows cam1: the cells say it (blue on
+    # cam1, orange on cam2), no text under the output (it flashed at each switch).
+    assert "Showing" not in grid
+    assert "os-route--shown" in grid and "os-route--pending" in grid
 
 
 def test_offline_instance_reports_nothing(two_outputs):

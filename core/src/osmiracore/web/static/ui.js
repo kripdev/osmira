@@ -38,6 +38,34 @@
     if (event.key === "Escape") closeAll(null);
   });
 
+  // Parts htmx reloads (the Routing grid every second, tables): a table
+  // scrolled sideways or down stays where the user put it instead of
+  // jumping back at each reload. Positions are kept per reloaded element
+  // (its id), for each scroll box inside it, in order.
+  var scrolled = {};
+  var BOXES = ".os-table__scroll, .scroll";
+  document.addEventListener("htmx:beforeSwap", function (event) {
+    var target = event.detail.target;
+    if (!target || !target.id) return;
+    scrolled[target.id] = Array.prototype.map.call(target.querySelectorAll(BOXES), function (box) {
+      return [box.scrollLeft, box.scrollTop];
+    });
+  });
+  document.addEventListener("htmx:afterSwap", function () {
+    Object.keys(scrolled).forEach(function (id) {
+      var element = document.getElementById(id);
+      if (!element) return;
+      var boxes = element.querySelectorAll(BOXES);
+      scrolled[id].forEach(function (at, i) {
+        if (boxes[i]) {
+          boxes[i].scrollLeft = at[0];
+          boxes[i].scrollTop = at[1];
+        }
+      });
+      delete scrolled[id];
+    });
+  });
+
   // "Copy" next to a read-only value (data-copy = id of its input). The
   // Clipboard API needs HTTPS or localhost: plain HTTP selects and copies.
   document.addEventListener("click", function (event) {
