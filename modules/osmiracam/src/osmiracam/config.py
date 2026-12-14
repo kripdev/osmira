@@ -39,6 +39,9 @@ class InstanceConfig:
     # Core (None: the built-in one). Older configurations have neither.
     input_output: int = 1
     input_profile: dict[str, Any] | None = None
+    # Disabled sources this instance may view (ADR 0031): an output choosing
+    # one shows nothing (NO SIGNAL). Older Cores do not send it.
+    disabled_sources: frozenset[str] = frozenset()
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> "InstanceConfig":
@@ -66,6 +69,7 @@ class InstanceConfig:
             sources=sorted(sources, key=lambda c: c.position),
             input_output=int(gamepad.get("output", 1)),
             input_profile=gamepad.get("profile"),
+            disabled_sources=frozenset(data.get("disabled_sources") or ()),
         )
 
 

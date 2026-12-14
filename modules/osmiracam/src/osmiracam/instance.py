@@ -81,6 +81,9 @@ class OsmiraCamInstance:
         # Source id in each player input (stable across configuration changes).
         self._slots_store = SlotsStore(settings.state_dir)
         self.assignment: list[str | None] | None = self._slots_store.load()
+        # Input kept without a source while an output shows a disabled source
+        # (ADR 0031): that output shows black and NO SIGNAL. None: not needed.
+        self._blank: int | None = None
         # From the Core, per source id (missing: tally off, the source's label).
         self.tally: dict[str, str] = {}
         self.umd: dict[str, str] = {}
@@ -107,7 +110,9 @@ class OsmiraCamInstance:
             o: self._target(config, o) for o in range(1, player_conf.output_count(config) + 1)
         }
         assignment = self._window_for(config, targets, old_assignment)
-        text = player_conf.render(config, ptz, self.selected, tag, assignment, self.umd, self.tally)
+        text = player_conf.render(
+            config, ptz, self.selected, tag, assignment, self.umd, self.tally, self._blank
+        )
         _write_atomic(ptz.conf_path, text)  # for the next start of the player
         self.config, self.assignment = config, assignment
         self._slots_store.save(assignment)
@@ -158,6 +163,9 @@ class OsmiraCamInstance:
         """Bring the chosen source of `output` on screen (ADR 0022)."""
         config = self.config
         assert config is not None
+        if self._is_blank(config, output):
+            await self._show_nothing(output)
+            return
         target = self._target(config, output)
         if target is None:
             await self._push_select(1, output)
@@ -185,6 +193,19 @@ class OsmiraCamInstance:
             await self._wait_decoded(slot, target)
         if await self._push_select(slot, output):
             await self._move_window()
+
+    async def _show_nothing(self, output: int) -> None:
+        """The source chosen for `output` is disabled (ADR 0031): show the
+        input kept without a source (black, NO SIGNAL); its camera is no
+        longer driven (stop)."""
+        await self._move_window()  # reserves the blank input
+        blank = self._blank
+        if blank is None or (self.assignment or [None] * blank)[blank - 1] is not None:
+            log.warning("output %d: no free input to show the disabled source", output)
+            return
+        log.info("output %d: '%s' is disabled, nothing shown", output, self.selected.get(output))
+        if await self._push_select(blank, output):
+            await self._move_window()  # its previous source may leave the window
 
     async def _load(self, output: int, target: str) -> int | None:
         """Load a source outside the window into an input that no output shows,
@@ -300,6 +321,7 @@ class OsmiraCamInstance:
             assignment,
             self.umd,
             self.tally,
+            self._blank,
         )
         _write_atomic(ptz.conf_path, text)
         await self._push_inputs(config, old, config, assignment)
@@ -412,7 +434,9 @@ class OsmiraCamInstance:
         slots = self._settings.player.slots
         self._repointed.clear()  # connection counts start again
         self.shown_slots = {
-            o: player_conf.display_slot(config, slots, self.selected.get(o), assignment)
+            o: player_conf.display_slot(
+                config, slots, self.selected.get(o), assignment, self._blank
+            )
             for o in range(1, player_conf.output_count(config) + 1)
         }
 
@@ -450,16 +474,34 @@ class OsmiraCamInstance:
         wanted = window.wanted(
             config, shown, self._gamepad_output(config), self._window_size(), self._codec_map()
         )
-        return window.assign(
-            wanted,
-            previous,
+        slots, used, order = (
             self._settings.player.slots,
             self._used(config),
             window.viewable(config),
         )
+        outputs = range(1, player_conf.output_count(config) + 1)
+        if not any(self._is_blank(config, o) for o in outputs):
+            self._blank = None
+        elif self._blank is None or self._blank > slots:
+            # Never an input another output shows.
+            keep = {
+                slot
+                for o, slot in self.shown_slots.items()
+                if o in outputs and not self._is_blank(config, o)
+            }
+            trial = window.assign(wanted, previous, slots, used, order)
+            self._blank = window.blank_input(trial, wanted, keep)
+        return window.assign(wanted, previous, slots, used, order, self._blank)
+
+    def _is_blank(self, config: InstanceConfig, output: int) -> bool:
+        """The source chosen for `output` is disabled (ADR 0031)."""
+        return self.selected.get(output) in config.disabled_sources
 
     def _target(self, config: InstanceConfig, output: int) -> str | None:
-        """Source to show on `output`: the chosen one if viewable, else the first viewable."""
+        """Source to show on `output`: the chosen one if viewable, else the
+        first viewable; None for a disabled source (nothing shown)."""
+        if self._is_blank(config, output):
+            return None
         order = window.viewable(config)
         chosen = self.selected.get(output)
         if chosen in order:

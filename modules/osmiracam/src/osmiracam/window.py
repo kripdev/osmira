@@ -82,18 +82,40 @@ def assign(
     slots: int,
     used: int,
     order: Sequence[str] = (),
+    reserved: int | None = None,
 ) -> Assignment:
     """Sources keep their input; the others take the free inputs among the
     first `used` ones, in position order (`order`); inputs beyond `used` stay
     free. Sources that do not fit are left out (least needed last in
-    `wanted_ids`)."""
+    `wanted_ids`). `reserved` (1-based): an input kept without a source, the
+    one an output shows to show nothing (ADR 0031)."""
     kept: Assignment = [c if c in wanted_ids else None for c in (previous or [])[:used]]
     kept += [None] * (used - len(kept))
-    newcomers = [c for c in wanted_ids if c not in kept][: kept.count(None)]
+    if reserved is not None and 1 <= reserved <= used:
+        kept[reserved - 1] = None
+    free = [i for i, c in enumerate(kept, start=1) if c is None and i != reserved]
+    newcomers = [c for c in wanted_ids if c not in kept][: len(free)]
     rank = {c: i for i, c in enumerate(order)}
-    for source_id in sorted(newcomers, key=lambda c: rank.get(c, len(rank))):
-        kept[kept.index(None)] = source_id
+    for source_id, index in zip(
+        sorted(newcomers, key=lambda c: rank.get(c, len(rank))), free, strict=False
+    ):
+        kept[index - 1] = source_id
     return kept + [None] * (slots - used)
+
+
+def blank_input(assignment: Assignment, wanted_ids: Sequence[str], keep: set[int]) -> int:
+    """Input an output switches to to show nothing (a disabled source, ADR
+    0031: black and NO SIGNAL): the last input without a source (inputs
+    beyond the window stay free); else the input of the least needed source,
+    never one on screen (`keep`, 1-based)."""
+    for index in range(len(assignment), 0, -1):
+        if assignment[index - 1] is None:
+            return index
+    rank = {c: i for i, c in enumerate(wanted_ids)}
+    candidates = [i for i in range(1, len(assignment) + 1) if i not in keep]
+    if not candidates:
+        return len(assignment)
+    return max(candidates, key=lambda i: rank.get(assignment[i - 1] or "", len(rank)))
 
 
 def load_slot(
