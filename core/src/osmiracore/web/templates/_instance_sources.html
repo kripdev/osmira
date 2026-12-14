@@ -6,7 +6,7 @@
     <h2 class="os-panel__title">Sources</h2>
     <span class="os-panel__meta">{{ pictures }} with picture
       {{ ui.help_button("sources", "Sources",
-         "Picture: the instance may show the source, any number of them; it decodes the shown one, the previous and the next (instant switch), others load when chosen. Control: the gamepad may drive it, only while it is shown; it can be set ahead. Position: order of the sources on the instance (gamepad switching), any number. Every change is saved at once.") }}</span>
+         "Picture: the instance may show the source, any number of them; it decodes the shown one, the previous and the next (instant switch), others load when chosen. Control: the gamepad may drive it, only while it is shown; it can be set ahead. Position: order of the sources on the instance (gamepad switching), any number; empty: the next one; -: no position, the source is routed from the Core only and the gamepad never reaches it. Every change is saved at once.") }}</span>
   </div>
   {% if source_errors %}<div class="os-panel__body">
     {% with errors = source_errors %}{% include "_errors.html" %}{% endwith %}
@@ -22,7 +22,7 @@
       <tr{% if saved == c.id or not c.enabled %} class="{{ 'os-table__row--saved' if saved == c.id }}{{ ' os-table__row--disabled' if not c.enabled }}"{% endif %}
           hx-post="/instances/{{ instance.id }}/sources/{{ c.id }}" hx-trigger="change" hx-include="this"
           hx-target="#sources" hx-swap="outerHTML">
-        <td><input class="os-table__input" name="position" type="number" min="1" value="{{ f.position }}"
+        <td><input class="os-table__input" name="position" type="text" inputmode="numeric" pattern="[0-9]*|-" maxlength="6" value="{{ f.position }}"
                    aria-label="Position of {{ c.label }}"></td>
         <td>
           <span class="os-table__name" title="{{ c.id }}">{{ c.label }}</span>

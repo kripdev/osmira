@@ -5,7 +5,8 @@ output the gamepad follows decodes its shown source and its neighbours in
 position order (previous / next, wrapping around): switching to them is
 instant. Every other output decodes its shown source only. At most one
 H.264 source among them (ADR 0020). The decoded sources are exactly the
-window: nothing else is preloaded.
+window: nothing else is preloaded. A source without a position (ADR 0031)
+is routable from the Core but out of the gamepad cycle: no neighbours.
 
 Pure functions, no player access: instance.py applies the result.
 """
@@ -19,8 +20,15 @@ Assignment = list[str | None]  # source id per player input (index 0 = cam1), No
 
 
 def viewable(config: InstanceConfig) -> list[str]:
-    """Sources the instance may show, in position order."""
+    """Sources the instance may show, in position order (those without a
+    position last): what the Core may route here."""
     return [c.id for c in config.sources if c.view]
+
+
+def cycle(config: InstanceConfig) -> list[str]:
+    """Sources the gamepad goes through (previous / next / n-th), in position
+    order: the viewable ones with a position (ADR 0031)."""
+    return [c.id for c in config.sources if c.view and c.position is not None]
 
 
 def neighbours(order: Sequence[str], source_id: str, count: int) -> list[str]:
@@ -65,7 +73,9 @@ def wanted(
             result.append(source_id)
     centre = shown.get(gamepad_output)
     h264 = sum(1 for c in result if codecs.get(c) == H264)
-    for source_id in neighbours(order, centre, max(0, window - 1)) if centre else []:
+    # Neighbours in the gamepad cycle: none around a source without a position.
+    around = neighbours(cycle(config), centre, max(0, window - 1)) if centre else []
+    for source_id in around:
         if source_id in result:
             continue
         if codecs.get(source_id) == H264:

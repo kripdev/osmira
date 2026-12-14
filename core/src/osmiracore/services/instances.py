@@ -11,7 +11,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from osmiracore import ids
-from osmiracore.models import Instance, Right, Selection
+from osmiracore.models import Instance, Right, Selection, Source
 from osmiracore.schemas import InstanceCreate, InstanceOut, InstanceUpdate, RightIn, RightOut
 from osmiracore.services import labels, mediamtx, nodes, osmirabars, sources
 from osmiracore.services.errors import ConflictError, NotFoundError
@@ -194,9 +194,20 @@ def _follow_host(session: Session, instance: Instance) -> None:
         sources.refresh_url(source)
 
 
+def position_order() -> tuple[Any, ...]:
+    """ORDER BY of the rights of an instance: positions, then the sources
+    without a position (ADR 0031) by label; join Source for the label."""
+    return (Right.position.is_(None), Right.position, func.lower(Source.label))
+
+
 def list_rights(session: Session, instance_id: str) -> list[Right]:
     get_instance(session, instance_id)
-    query = select(Right).where(Right.instance_id == instance_id).order_by(Right.position)
+    query = (
+        select(Right)
+        .join(Source, Source.id == Right.source_id)
+        .where(Right.instance_id == instance_id)
+        .order_by(*position_order())
+    )
     return list(session.scalars(query))
 
 
@@ -217,13 +228,15 @@ def set_right(
             "no rights"
         )
 
-    taken = session.scalar(
-        select(Right.source_id).where(
-            Right.instance_id == instance_id,
-            Right.position == data.position,
-            Right.source_id != source_id,
+    taken = None
+    if data.position is not None:  # any number of sources without a position
+        taken = session.scalar(
+            select(Right.source_id).where(
+                Right.instance_id == instance_id,
+                Right.position == data.position,
+                Right.source_id != source_id,
+            )
         )
-    )
     if taken is not None:
         raise ConflictError(
             f"position {data.position} on instance {labels.named(instance)} is already used "

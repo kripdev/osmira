@@ -552,12 +552,14 @@ class OsmiraCamInstance:
     # --- switch from the gamepad ----------------------------------------------------
 
     async def gamepad_switch(self, action: SelectSource) -> None:
-        """Previous / next / n-th viewable source (in position order, wrapping
-        around) on the output the gamepad follows."""
+        """Previous / next / n-th source of the gamepad cycle (viewable, with a
+        position, in position order, wrapping around) on the output the
+        gamepad follows. From a source out of the cycle (no position, ADR
+        0031), next is the first one and previous the last one."""
         if self.config is None or self._pilot is None:
             return
         output = self._pilot.output
-        viewable = window.viewable(self.config)  # the window follows (ADR 0022)
+        viewable = window.cycle(self.config)  # the window follows (ADR 0022)
         if not viewable:
             return
         # The latest choice, not the picture on screen: two fast presses go two steps.

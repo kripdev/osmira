@@ -232,12 +232,12 @@ Une PR par étape, système fonctionnel et CI verte après chacune.
   du flux après un rechargement de `mediamtx.yml`.
 - [ ] MediaMTX en service (Windows, systemd), installation séparée et
   facultative : son propre ADR.
+- [x] Sources, ADR 0031 (#124 à #129) : activer / désactiver une source
+  sans la supprimer (Core, module OsmiraCam, interface grisée partout) ;
+  source sans position sur une instance (`-`, routable depuis le Core, hors
+  du cycle de la manette) ; dans Routing, le nom d'une source ouvre son
+  formulaire. Reste : essai au banc (panelTest, win10gpu).
 - [ ] Sources (demandé le 2026-12-14) :
-  - activer / désactiver une source (enable/disable) sans la supprimer,
-    ADR 0031 : Core, module OsmiraCam, interface (grisé partout) ;
-  - source sans position sur une instance (`-`) : routable depuis le Core,
-    hors du cycle de la manette (ADR 0031) ;
-  - Routing : un clic sur le nom d'une source ouvre son formulaire ;
   - dupliquer une source depuis la liste ;
   - colonne UMD dans la page Sources.
 

@@ -19,7 +19,8 @@ log = logging.getLogger(__name__)
 class Source:
     id: str
     label: str
-    position: int
+    # None: routable from the Core, out of the gamepad cycle (ADR 0031).
+    position: int | None
     view: bool
     srt_url: str
     latency_ms: int
@@ -34,7 +35,8 @@ class InstanceConfig:
     version: str
     instance_id: str
     outputs: int
-    sources: list[Source]  # sorted by position, as sent by the Core
+    # Sorted by position, those without one last (in the Core's order).
+    sources: list[Source]
     # Gamepad: the output whose source it drives, and the profile from the
     # Core (None: the built-in one). Older configurations have neither.
     input_output: int = 1
@@ -66,7 +68,7 @@ class InstanceConfig:
             version=data["version"],
             instance_id=header["id"],
             outputs=header.get("outputs", 1),
-            sources=sorted(sources, key=lambda c: c.position),
+            sources=sorted(sources, key=lambda c: (c.position is None, c.position or 0)),
             input_output=int(gamepad.get("output", 1)),
             input_profile=gamepad.get("profile"),
             disabled_sources=frozenset(data.get("disabled_sources") or ()),

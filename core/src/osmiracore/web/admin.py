@@ -25,6 +25,7 @@ from osmiracore.services import status as heartbeat
 from osmiracore.services.errors import ConflictError, InvalidError, NotFoundError
 from osmiracore.services.nodes import CodecOf
 from osmiracore.web.forms import (
+    NO_POSITION,
     FormError,
     InstanceForm,
     NodeForm,
@@ -549,7 +550,7 @@ def instance_source_save(
 
 def _next_position(session: Session, instance_id: str) -> int:
     """Position of a source switched on for the first time: after the others, by tens."""
-    taken = [r.position for r in instances.list_rights(session, instance_id)]
+    taken = [r.position for r in instances.list_rights(session, instance_id) if r.position]
     return (max(taken, default=0) // 10 + 1) * 10
 
 
@@ -574,7 +575,7 @@ def _sources_context(
         form = RightForm.from_right(right) if right is not None else RightForm()
         h264 = codec_of(source) == nodes.H264
         rows.append({"source": source, "form": form, "h264": h264})
-    rows.sort(key=lambda r: (_position(r["form"]), r["source"].id))
+    rows.sort(key=lambda r: _row_order(r["form"], r["source"].label))
     return {
         "instance": instance,
         "node": node,
@@ -586,5 +587,10 @@ def _sources_context(
     }
 
 
-def _position(form: RightForm) -> int:
-    return int(form.position) if form.position.strip().isdigit() else 10**9
+def _row_order(form: RightForm, label: str) -> tuple[int, int, str]:
+    """Positions first, then the sources without a position (ADR 0031), then
+    those without a right, by label."""
+    position = form.position.strip()
+    if position.isdigit():
+        return (0, int(position), "")
+    return (1 if position == NO_POSITION else 2, 0, label.lower())

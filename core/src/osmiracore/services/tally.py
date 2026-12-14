@@ -77,7 +77,7 @@ def instance_sources(session: Session, instance_id: str) -> dict[str, Shown]:
         .join(Right, Right.source_id == Source.id)
         .outerjoin(SourceState, SourceState.source_id == Source.id)
         .where(Right.instance_id == instance_id, Right.decode)
-        .order_by(Right.position)
+        .order_by(Right.position.is_(None), Right.position, Source.label)
     ).all()
     return {
         source.id: Shown(
