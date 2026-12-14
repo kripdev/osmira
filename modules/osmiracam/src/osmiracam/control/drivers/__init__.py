@@ -9,21 +9,20 @@ lacks a driver of the release (another version).
 
 import importlib
 import pkgutil
-from typing import Any, TypeVar
+from typing import Any
 
 from osmira_drivers import camera_driver
 
 from osmiracam.control.drivers.base import CameraDriver, ControlParams
 
 _DRIVERS: dict[str, type[CameraDriver]] = {}
-D = TypeVar("D", bound=type[CameraDriver])
 
 
 class UnknownDriver(Exception):
     """No driver of that name in this module (node of another version?)."""
 
 
-def register(cls: D) -> D:
+def register[D: type[CameraDriver]](cls: D) -> D:
     """Class decorator: make a driver available under its `name`."""
     existing = _DRIVERS.get(cls.name)
     if existing is not None and existing is not cls:

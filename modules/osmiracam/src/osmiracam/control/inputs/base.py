@@ -69,8 +69,8 @@ class Indicator(StrEnum):
 
     READY = "ready"  # controlling a camera that answers
     WARNING = "warning"  # no camera to control, or it does not answer
-    PGM = "pgm"  # controlled camera on air (tally, later)
-    PVW = "pvw"  # controlled camera in preview (tally, later)
+    PGM = "pgm"  # controlled camera on air
+    PVW = "pvw"  # controlled camera in preview
     OFF = "off"
 
 

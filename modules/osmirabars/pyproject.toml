@@ -2,7 +2,7 @@
 name = "osmirabars"
 version = "0.1.0"
 description = "Test pattern module of Osmira: FFmpeg patterns published to MediaMTX or listening in SRT (ADR 0029)"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "osmira-agent",
 ]
@@ -20,7 +20,7 @@ build-backend = "uv_build"
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py313"
 
 [tool.ruff.lint]
 # Same rules as osmiracore: E/F, import order, modern syntax, likely bugs, type hints.

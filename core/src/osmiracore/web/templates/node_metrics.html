@@ -11,8 +11,8 @@
 {% include "_period.html" %}
 {% set l = latest %}{% set s = summary %}
 {% if not l %}
-  <p class="empty">No system figures in this period. They arrive every 5 s from an agent of version 0.1.0 or later
-    with system metrics; check that the node is online.</p>
+  <p class="empty">No system figures in this period. They arrive every 5 s from the node's agent;
+    check that the node is online.</p>
 {% else %}
 <div class="cards">
   {#- Figures the node does not measure (Windows: power, temperature, CMA) are not shown. #}

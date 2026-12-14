@@ -6,19 +6,18 @@ drivers: adding a family of devices is adding a file.
 
 import importlib
 import pkgutil
-from typing import Any, TypeVar
+from typing import Any
 
 from osmiracam.control.inputs.base import InputModule
 
 _MODULES: dict[str, type[InputModule]] = {}
-M = TypeVar("M", bound=type[InputModule])
 
 
 class UnknownInput(Exception):
     """No input module of that name in this agent."""
 
 
-def register(cls: M) -> M:
+def register[M: type[InputModule]](cls: M) -> M:
     """Class decorator: make an input module available under its `name`."""
     existing = _MODULES.get(cls.name)
     if existing is not None and existing is not cls:

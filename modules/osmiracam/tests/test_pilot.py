@@ -151,7 +151,7 @@ async def test_gamepad_switch_goes_to_the_agent():
 
 
 class SwitchCore(FakeCore):
-    """FakeCore that also takes the switches made on the station."""
+    """FakeCore that also takes the switches made on the instance."""
 
     def __init__(self, config):
         super().__init__(config)

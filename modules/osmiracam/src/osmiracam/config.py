@@ -47,8 +47,7 @@ class InstanceConfig:
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> "InstanceConfig":
-        # "station": configuration saved before ADR 0019 (taken over once).
-        header = data["instance"] if "instance" in data else data["station"]
+        header = data["instance"]
         sources = [
             Source(
                 id=c["id"],

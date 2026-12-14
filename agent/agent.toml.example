@@ -8,7 +8,7 @@ core_url = "http://192.168.104.10:8000"
 # label = "Pi régie 1"
 # The node's id is drawn at the first start and kept in <state_dir>/node_id:
 # nothing to set. Deleting that file makes the machine a new node in the Core.
-# node_id forces another id (tests, special cases; "station_id" is read too).
+# node_id forces another id (tests, special cases).
 # Local copy of the last configuration (used when the Core is unreachable);
 # each instance keeps its own files in state/<instance id>/.
 state_dir = "state"

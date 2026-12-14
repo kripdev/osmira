@@ -2,7 +2,7 @@
 name = "osmira-agent"
 version = "0.1.0"
 description = "Osmira agent: the only program of a node that talks to OsmiraCore; runs module instances through adapters"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "httpx2>=2.16.2",
     # Node metrics on Windows only (ADR 0025): the Pi reads /proc and /sys.
@@ -18,7 +18,7 @@ build-backend = "uv_build"
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py313"
 
 [tool.ruff.lint]
 # Same rules as osmiracore: E/F, import order, modern syntax, likely bugs, type hints.

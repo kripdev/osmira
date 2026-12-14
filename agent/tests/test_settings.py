@@ -2,8 +2,6 @@ import re
 import socket
 from pathlib import Path
 
-import pytest
-
 from osmira_agent.settings import load_settings
 
 EXAMPLE = Path(__file__).parent.parent / "agent.toml.example"
@@ -57,29 +55,6 @@ def test_explicit_node_id_wins(tmp_path):
     (tmp_path / "agent.toml").write_text('core_url = "http://core"\nnode_id = "site1-srv"\n')
 
     assert load_settings(tmp_path / "agent.toml").node_id == "site1-srv"
-
-
-def test_station_id_of_older_files_is_the_node_id(tmp_path):
-    (tmp_path / "agent.toml").write_text('core_url = "http://core"\nstation_id = "panelTest"\n')
-
-    assert load_settings(tmp_path / "agent.toml").node_id == "panelTest"
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        "[ptzview]\nslots = 4\n",
-        "[player]\nslots = 4\n",
-        "[control]\nenabled = true\n",
-        "tag_srt_streamid = true\n",
-    ],
-)
-def test_module_settings_at_the_top_are_refused(tmp_path, text):
-    """agent.toml of the agent before ADR 0019 step 3: a clear message."""
-    (tmp_path / "agent.toml").write_text('core_url = "http://core"\n' + text)
-
-    with pytest.raises(ValueError, match=r"\[osmiracam\.player\]"):
-        load_settings(tmp_path / "agent.toml")
 
 
 def test_log_dir_is_optional_and_relative_to_the_file(tmp_path):

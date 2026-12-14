@@ -10,7 +10,7 @@ from pathlib import Path
 
 import httpx2
 
-from osmira_agent import __version__, legacy
+from osmira_agent import __version__
 from osmira_agent.agent import Agent
 from osmira_agent.core_client import CoreClient
 from osmira_agent.discovery import discover
@@ -57,7 +57,6 @@ async def run(settings: Settings) -> None:
     log.info("adapters on this node: %s", ", ".join(sorted(adapters)) or "none")
     for table in sorted(set(settings.modules) - set(adapters)):
         log.warning("[%s] in the settings: no such module on this node", table)
-    legacy.migrate_state(settings.state_dir)
     async with httpx2.AsyncClient(
         base_url=settings.core_url, timeout=settings.request_timeout_s
     ) as core:

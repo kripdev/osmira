@@ -9,7 +9,7 @@ from urllib.parse import parse_qsl
 import httpx2
 import pytest
 from conftest import (
-    STATION,
+    NODE,
     FakeSpawner,
     adapter_with,
     cam,
@@ -195,7 +195,7 @@ def make_agent(
     )
     return Agent(
         settings,
-        CoreClient(core_http, STATION),
+        CoreClient(core_http, NODE),
         NodeConfigStore(settings.state_dir),
         {"osmiracam": adapter_with(spawner, local_http, pilot)},
         hardware={"model": "Raspberry Pi 4 Model B Rev 1.5", "ram_mb": 905},

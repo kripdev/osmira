@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from osmira_agent import identity, legacy
+from osmira_agent import identity
 
 log = logging.getLogger(__name__)
 
@@ -63,7 +63,6 @@ def read_toml_text(path: Path) -> str:
 def load_settings(path: Path) -> Settings:
     """Read the TOML file. Relative paths are relative to the file's folder."""
     data = tomllib.loads(read_toml_text(path))
-    legacy.check_settings(data, path)
     base = path.parent.resolve()
 
     def resolve(value: str) -> Path:
@@ -73,9 +72,9 @@ def load_settings(path: Path) -> Settings:
     state_dir = resolve(data.get("state_dir", "state"))
     return Settings(
         core_url=data["core_url"].rstrip("/"),
-        # Set by hand only for tests or special cases ("station_id": before
-        # ADR 0019); otherwise drawn once and kept in the state folder.
-        node_id=data.get("node_id") or data.get("station_id") or identity.node_id(state_dir),
+        # Set by hand only for tests or special cases; otherwise drawn once
+        # and kept in the state folder.
+        node_id=data.get("node_id") or identity.node_id(state_dir),
         label=str(data.get("label") or socket.gethostname()).strip(),
         state_dir=state_dir,
         settings_dir=base,

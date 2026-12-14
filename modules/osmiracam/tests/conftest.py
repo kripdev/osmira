@@ -9,7 +9,7 @@ from osmiracam import settings as cam_settings
 from osmiracam.adapter import OsmiraCamAdapter
 from osmiracam.settings import PlayerSettings
 
-STATION = "panelTest"  # node id and instance id in these tests
+NODE = "panelTest"  # node id and instance id in these tests
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def core_config(sources: list[tuple[str, int, bool]], version: str = "sha256:v1"
     """Configuration of the OsmiraCam instance as the Core sends it (inside the
     node configuration): sources = [(id, position, view), ...]."""
     return {
-        "instance": {"id": STATION, "label": "Cadreur 1", "outputs": 1},
+        "instance": {"id": NODE, "label": "Cadreur 1", "outputs": 1},
         "version": version,
         "sources": [
             {
@@ -60,7 +60,7 @@ def settings(tmp_path: Path) -> Settings:
     """Agent settings with OsmiraCam on the node."""
     return Settings(
         core_url="http://core.test",
-        node_id=STATION,
+        node_id=NODE,
         state_dir=tmp_path / "state",
         settings_dir=tmp_path,
         poll_interval_s=0.01,
@@ -73,11 +73,11 @@ def settings(tmp_path: Path) -> Settings:
 
 @pytest.fixture
 def player_settings(tmp_path: Path) -> PlayerSettings:
-    return cam_settings.load(MODULE_SETTINGS, tmp_path, tmp_path / "state" / STATION).player
+    return cam_settings.load(MODULE_SETTINGS, tmp_path, tmp_path / "state" / NODE).player
 
 
 def instance_dir(settings: Settings) -> Path:
-    return settings.state_dir / STATION
+    return settings.state_dir / NODE
 
 
 def conf_path(settings: Settings) -> Path:
@@ -88,10 +88,10 @@ def conf_path(settings: Settings) -> Path:
 def node_config(data: dict) -> dict:
     """The node configuration carrying one instance configuration."""
     return {
-        "node": {"id": STATION, "label": "Pi 1"},
+        "node": {"id": NODE, "label": "Pi 1"},
         "version": data["version"],
         "instances": [
-            {"id": STATION, "module": "osmiracam", "version": data["version"], "config": data}
+            {"id": NODE, "module": "osmiracam", "version": data["version"], "config": data}
         ],
     }
 
@@ -101,7 +101,7 @@ def node_state(data: dict) -> dict:
     (config_version, selections, sources)."""
     state = {
         "config_version": data.get("config_version"),
-        "instances": {STATION: {"selections": data.get("selections", [])}},
+        "instances": {NODE: {"selections": data.get("selections", [])}},
     }
     if "sources" in data:  # absent: a Core older than tally and UMD
         state["sources"] = data["sources"]
@@ -110,7 +110,7 @@ def node_state(data: dict) -> dict:
 
 def instance_status(status: dict) -> dict:
     """What the OsmiraCam instance reports in the node status."""
-    [instance] = [i for i in status["instances"] if i["id"] == STATION]
+    [instance] = [i for i in status["instances"] if i["id"] == NODE]
     return instance["status"]
 
 
@@ -140,7 +140,7 @@ def adapter_with(spawn, player_http, pilot=None) -> type[OsmiraCamAdapter]:
 
 def cam(agent):
     """The OsmiraCam instance the agent runs."""
-    adapter = agent.instances[STATION].adapter
+    adapter = agent.instances[NODE].adapter
     assert adapter is not None, "instance not running"
     return adapter.instance
 

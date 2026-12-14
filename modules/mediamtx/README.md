@@ -87,7 +87,7 @@ credentials in the node configuration: nothing to set in `agent.toml`.
    Open a new PowerShell after installing uv (so that `uv` is on the
    PATH). The TLS line is needed by older PowerShell. With `git`, `git clone
    https://github.com/krip-krip/osmira.git` does the same as the download.
-   uv uses the Python already installed (3.11 or newer) or downloads one.
+   uv uses the Python already installed (3.13 or newer) or downloads one.
    In `agent.toml`: set `core_url` and `label` (the name of the node in the
    Core; default: the hostname). The `[osmiracam...]` tables are not used
    here and can stay.
