@@ -104,7 +104,7 @@ def test_removing_an_output_clears_its_selection(setup):
 
 
 # Output state of an instance that is offline (or never seen).
-NOTHING_REPORTED = {"connected": None, "screen": None, "shown": None}
+NOTHING_REPORTED = {"connected": None, "screen": None, "reason": None, "shown": None}
 
 
 IDLE_123 = {"cam1": "idle", "cam2": "idle", "cam3": "idle"}

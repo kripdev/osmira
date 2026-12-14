@@ -308,7 +308,7 @@ def _outputs(player: PlayerStatus, states: dict[str, SourceStateOut]) -> list[Ou
     for out in reported:
         if out.connected is False:
             kept = f"; {out.selected_source} kept" if out.selected_source else ""
-            title = f"no screen found when the player started{kept}"
+            title = f"{out.reason or 'no screen'}{kept}"
             chips.append(OutputChip(out.output, "No screen", problem=True, title=title))
             continue
         state = states.get(out.shown_source) if out.shown_source else None

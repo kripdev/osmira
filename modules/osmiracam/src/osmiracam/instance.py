@@ -720,12 +720,14 @@ class OsmiraCamInstance:
                     "cma_total_mb": ptz_system.get("cma_total_kb", 0) // 1024,
                 }
             )
-            # Each output: screen found or not, source shown (older player: no list).
+            # Each output: screen or why there is none (ADR 0030), source shown
+            # (older player: no list, no reason).
             player["outputs"] = [
                 {
                     "output": item.get("output"),
                     "connected": item.get("connected"),
                     "screen": item.get("screen"),
+                    "reason": item.get("reason"),
                     "selected_source": self.selected.get(item.get("output")),
                     "shown_source": _slot_source(slots, item.get("active")),
                 }

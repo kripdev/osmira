@@ -164,7 +164,13 @@ PLAYER_STATUS = {
     "active": 2,
     "outputs": [
         {"output": 1, "connected": True, "screen": "HDMI-A-1 1920x1080@50", "active": 2},
-        {"output": 2, "connected": False, "screen": None, "active": 1},
+        {
+            "output": 2,
+            "connected": False,
+            "screen": None,
+            "reason": "no screen on HDMI-A-2",
+            "active": 1,
+        },
     ],
     "cameras": [ptz_cam(1, 49.9), ptz_cam(2, 50.0), ptz_cam(3, 0), ptz_cam(4, 0)],
     "system": {
@@ -584,6 +590,7 @@ async def test_status_maps_player_inputs_to_sources(settings):
             "output": 1,
             "connected": True,
             "screen": "HDMI-A-1 1920x1080@50",
+            "reason": None,
             "selected_source": None,
             "shown_source": "cam2",
         },
@@ -591,6 +598,7 @@ async def test_status_maps_player_inputs_to_sources(settings):
             "output": 2,
             "connected": False,
             "screen": None,
+            "reason": "no screen on HDMI-A-2",
             "selected_source": None,
             "shown_source": "cam1",
         },
