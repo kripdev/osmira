@@ -236,7 +236,8 @@ Une PR par étape, système fonctionnel et CI verte après chacune.
   sans la supprimer (Core, module OsmiraCam, interface grisée partout) ;
   source sans position sur une instance (`-`, routable depuis le Core, hors
   du cycle de la manette) ; dans Routing, le nom d'une source ouvre son
-  formulaire. Reste : essai au banc (panelTest, win10gpu).
+  formulaire. Essai au banc : `mesures/2026-12-14-disabled-sources-bench.md`
+  (player corrigé : #130, #132 ; Routing : #131).
 - [ ] Sources (demandé le 2026-12-14) :
   - dupliquer une source depuis la liste ;
   - colonne UMD dans la page Sources.
