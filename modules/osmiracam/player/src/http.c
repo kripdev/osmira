@@ -250,6 +250,11 @@ static enum MHD_Result http_cb(void *cls, struct MHD_Connection *conn, const cha
         if (has_url && strcmp(c->url, newurl)) {
             snprintf(c->url, sizeof c->url, "%s", newurl);
             c->reload = 1;
+            /* Another source (or none): its last picture must never be shown
+               as this one's. An output on this input goes black until the
+               new source's first frame (a lost signal keeps its picture). */
+            av_frame_free(&c->latest);
+            c->width = c->height = 0;
             logm("cam%d: URL changed (%s)", n, newurl[0] ? newurl : "input disabled");
         }
         if (has_lat && c->latency_ms != newlat) {
