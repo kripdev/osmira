@@ -119,6 +119,32 @@ async def test_a_source_enabled_again_stays_loaded_while_it_decodes(settings):
     await until(lambda: cam(agent).shown_source(1) == "cam3")
 
 
+async def test_the_blank_input_stays_empty_while_still_on_screen(settings):
+    """Bench 2026-12-14: enabled again, the source loads elsewhere while
+    output 1 still shows the blank input; that input was given at once to a
+    neighbour (FR7-1), whose pictures appeared before the switch."""
+    five = [("cam1", 1, True), ("cam2", 2, True), ("cam3", 3, True), ("cam4", 4, True)]
+    player = FakePlayer()
+    core = FakeCore(with_disabled(two_outputs(core_config(five)), "cam5"))
+    agent = make_agent(settings, core, FakeSpawner(), player)
+    await agent.refresh()
+    await agent.on_event(CoreEvent("select", {"output": 2, "source_id": "cam2"}))
+    await agent.on_event(CoreEvent("select", {"output": 1, "source_id": "cam5"}))
+    await until(lambda: cam(agent).shown_slots.get(1) == cam(agent)._blank)
+    blank = cam(agent).shown_slots[1]
+    player.status = {**PLAYER_STATUS, "cameras": []}  # nothing decoded yet
+
+    core.config = two_outputs(core_config([*five, ("cam5", 5, True)], "sha256:v2"))
+    await agent.on_event(CoreEvent("config_changed", {"version": "sha256:v2"}))
+
+    await until(lambda: "cam5" in cam(agent).assignment)
+    assert cam(agent).shown_slots[1] == blank
+    assert cam(agent).assignment[blank - 1] is None  # still black on screen
+    player.status = PLAYER_STATUS  # decoded
+    await until(lambda: cam(agent).shown_source(1) == "cam5")
+    await until(lambda: None not in cam(agent).assignment)  # then the window fills it
+
+
 async def test_disabling_the_shown_source_blanks_its_output_only(settings):
     player = FakePlayer()
     core = FakeCore(two_outputs(core_config([*CAMS, ("cam3", 3, True)])))
