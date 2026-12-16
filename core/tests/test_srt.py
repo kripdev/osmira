@@ -146,7 +146,7 @@ def setup(client, mediamtx):
         )
     add_mediamtx(client, "mtx", "MediaMTX", API)
     http = httpx2.AsyncClient(transport=httpx2.MockTransport(mediamtx.handler))
-    collector = SrtCollector(client.app.state.session_factory, http, interval_s=5, retention_days=7)
+    collector = SrtCollector(client.app.state.session_factory, http, interval_s=5)
     client.app.state.srt_collector = collector
     return client, collector
 
@@ -309,15 +309,6 @@ def test_api_credentials_are_used_and_never_returned(setup, mediamtx):
     assert mediamtx.auth[-1].startswith("Basic ")
     assert server["settings"]["password_set"] is True
     assert "secret" not in str(server)
-
-
-def test_old_samples_are_purged(setup):
-    client, collector = setup
-    collect(client, collector, now=1000.0)
-
-    collect(client, collector, now=1000.0 + 8 * 86400)  # 8 days later, retention is 7
-
-    assert {r.ts for r in samples(client)} == {1000.0 + 8 * 86400}
 
 
 # --- links and samples ------------------------------------------------------------

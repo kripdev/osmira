@@ -176,7 +176,8 @@ def _source_series(
     session: Session, node_id: str, since: float, until: float, bucket: float, count: int
 ) -> dict[str, dict[str, list[float | None]]]:
     """Per source, what the node's instances receive (current instances)."""
-    instance_ids = select(Instance.id).where(Instance.node_id == node_id)
+    # Read first: the instances and their samples are in two files (ADR 0033).
+    instance_ids = list(session.scalars(select(Instance.id).where(Instance.node_id == node_id)))
     rows = session.scalars(
         select(InstanceSample)
         .where(

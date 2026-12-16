@@ -1,6 +1,7 @@
 # 0028 — The Core as a systemd service, laid out like the future .deb and Docker image
 
-- Status: Accepted
+- Status: Accepted, partly superseded by [ADR 0033](0033-measures-database.md)
+  (the backup no longer holds the measurements)
 - Date: 2026-12-13
 
 ## Context

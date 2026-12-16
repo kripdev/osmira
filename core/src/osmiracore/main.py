@@ -15,7 +15,6 @@ import httpx2
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy.orm import sessionmaker
 
 from osmiracore import __version__
 from osmiracore.api import (
@@ -31,7 +30,14 @@ from osmiracore.api import (
     srt,
     tally,
 )
-from osmiracore.db import init_db, make_engine
+from osmiracore.db import (
+    MeasuresBase,
+    drop_legacy_measures,
+    init_db,
+    make_engine,
+    session_factory,
+)
+from osmiracore.services import measures
 from osmiracore.services.errors import ConflictError, InvalidError, NotFoundError
 from osmiracore.services.events import EventBus
 from osmiracore.services.srt import SrtCollector
@@ -75,7 +81,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = make_engine(settings.db_path)
         init_db(engine)
-        app.state.session_factory = sessionmaker(engine, expire_on_commit=False)
+        drop_legacy_measures(engine)
+        # Measurements in their own file (ADR 0033), reached by the same sessions.
+        measures_engine = make_engine(settings.measures_file)
+        init_db(measures_engine, MeasuresBase.metadata)
+        app.state.session_factory = session_factory(engine, measures_engine)
         app.state.bus = EventBus(asyncio.get_running_loop())
         close_on_signals(app.state.bus.close)  # end the SSE streams first at shutdown
         with app.state.session_factory() as session:
@@ -87,19 +97,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 app.state.session_factory,
                 http,
                 interval_s=settings.srt_interval_s,
-                retention_days=settings.srt_retention_days,
             )
             stop = asyncio.Event()
-            task = None
+            tasks = [
+                asyncio.create_task(
+                    measures.run_purge(
+                        app.state.session_factory, settings.srt_retention_days, stop
+                    ),
+                    name="purge",
+                )
+            ]
             if settings.srt_collector:
-                task = asyncio.create_task(app.state.srt_collector.run(stop), name="srt")
+                tasks.append(asyncio.create_task(app.state.srt_collector.run(stop), name="srt"))
             yield
             app.state.bus.close()
             stop.set()
-            if task is not None:
+            for task in tasks:
                 with contextlib.suppress(asyncio.CancelledError):
                     await asyncio.wait_for(task, 5)
         engine.dispose()
+        measures_engine.dispose()
 
     app = FastAPI(title="OsmiraCore", version=__version__, lifespan=lifespan)
     app.state.settings = settings
