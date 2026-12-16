@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui %}
+{% from "_source_umd.html" import umd_cell %}
 {% block title %}Sources{% endblock %}
 {% block content %}
 <header class="os-page-header">
@@ -17,7 +18,8 @@
   <table class="os-table">
     <thead>
       <tr><th>Source</th><th>Enabled {{ ui.help_button("enabled", "Enabled",
-            "A disabled source stays here with its rights and routing, greyed out, but no instance receives it: outputs showing it go to NO SIGNAL, a pulled source is no longer pulled, a test pattern stops. Applied at once.") }}</th><th>Path</th><th>Declared</th><th>Received</th><th>PTZ control</th><th><span class="os-sr">Actions</span></th></tr>
+            "A disabled source stays here with its rights and routing, greyed out, but no instance receives it: outputs showing it go to NO SIGNAL, a pulled source is no longer pulled, a test pattern stops. Applied at once.") }}</th><th>Path</th><th>Declared</th><th>Received</th><th>PTZ control</th><th>UMD {{ ui.help_button("umd", "UMD",
+            "Text under the picture, set in Tally and UMD. Red: on PGM, green: on PVW. Empty: no UMD set, the screen shows the source label.") }}</th><th><span class="os-sr">Actions</span></th></tr>
     </thead>
     <tbody>
       {% for c in sources %}{% set m = c.media %}{% set r = c.received %}{% set src = c.server_stream %}
@@ -76,6 +78,7 @@
           {% set dw = driver_warnings.get(c.id, []) %}
           {% if dw %}<span class="os-table__badges">{% for w in dw %}{{ ui.badge("warning", w) }}{% endfor %}</span>{% endif %}
         </td>
+        <td>{{ umd_cell(c.id, states.get(c.id)) }}</td>
         <td class="os-table__actions"><a class="os-btn os-btn--ghost os-btn--sm" href="/sources/{{ c.id }}">Edit</a>
           <form method="post" action="/sources/{{ c.id }}/delete" class="sources-delete"
                 data-confirm="{{ delete_messages[c.id] }}" onsubmit="return confirm(this.dataset.confirm)">
@@ -86,6 +89,7 @@
     </tbody>
   </table>
   </div>
+  <div hx-get="/sources/umd" hx-trigger="every 2s" hx-swap="none" hidden></div>
 {% endif %}
 </section>
 {% endblock %}

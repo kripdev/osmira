@@ -393,3 +393,40 @@ def test_source_id_is_read_only_once_created(client):
 
     assert 'class="os-field os-field--readonly"' in page
     assert 'id="id" value="cam1" readonly' in page and 'name="id"' not in page
+
+
+# --- UMD column of the Sources page ---------------------------------------------
+
+
+def test_sources_page_shows_the_umd_coloured_after_the_tally(client):
+    client.post("/sources/new", data=SOURCE_FORM)
+    client.post("/sources/new", data={**SOURCE_FORM, "id": "cam2", "label": "CAM 2"})
+    client.post("/api/umd", json={"source_id": "cam1", "text": "PLATEAU LARGE"})
+    client.post("/api/tally", json={"source_id": "cam1", "tally": "pgm"})
+
+    page = client.get("/sources").text
+
+    assert (
+        '<span id="umd-cam1" class="os-tally-text--program" title="Tally PGM">'
+        "PLATEAU LARGE</span>" in page
+    )
+    # No UMD set: the cell stays empty (the screen shows the label).
+    assert '<span id="umd-cam2" title="Tally OFF"></span>' in page
+    assert 'hx-get="/sources/umd" hx-trigger="every 2s"' in page
+
+
+def test_umd_cells_follow_the_tally_out_of_band(client):
+    client.post("/sources/new", data=SOURCE_FORM)
+    client.post("/api/umd", json={"source_id": "cam1", "text": "CAM 1 PVW"})
+    client.post("/api/tally", json={"source_id": "cam1", "tally": "pvw"})
+
+    cells = client.get("/sources/umd").text
+
+    assert (
+        '<span id="umd-cam1" class="os-tally-text--preview" title="Tally PVW" '
+        'hx-swap-oob="true">CAM 1 PVW</span>' in cells
+    )
+    assert "<table" not in cells  # the cells only
+
+    client.post("/api/tally", json={"source_id": "cam1", "tally": "off"})
+    assert 'class="os-tally-text' not in client.get("/sources/umd").text

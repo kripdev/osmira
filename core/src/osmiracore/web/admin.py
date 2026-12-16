@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from osmiracore.api.deps import BusDep, CodecsDep, CollectorDep, SessionDep, SettingsDep
 from osmiracore.models import Instance, Right
-from osmiracore.schemas import DriverInfo
+from osmiracore.schemas import DriverInfo, SourceStateOut
 from osmiracore.services import (
     catalog,
     input_profiles,
@@ -20,6 +20,7 @@ from osmiracore.services import (
     osmirabars,
     sources,
     srt,
+    tally,
 )
 from osmiracore.services import status as heartbeat
 from osmiracore.services.errors import ConflictError, InvalidError, NotFoundError
@@ -92,8 +93,22 @@ def source_list(
             "instance_labels": {i.id: i.label for i in instances.list_instances(session)},
             "drivers": catalog.offered_drivers(session),
             "driver_warnings": catalog.driver_warnings(session),
+            "states": _tally_states(session),
         },
     )
+
+
+@router.get("/sources/umd")
+def source_umd(request: Request, session: SessionDep) -> HTMLResponse:
+    """The UMD cells of the Sources page alone, swapped out of band every 2 s
+    (htmx): text and tally colour follow, nothing else on the page moves."""
+    return TEMPLATES.TemplateResponse(
+        request, "_source_umd.html", {"states": _tally_states(session), "oob": True}
+    )
+
+
+def _tally_states(session: Session) -> dict[str, SourceStateOut]:
+    return {state.source_id: state for state in tally.list_states(session)}
 
 
 @router.get("/sources/new")

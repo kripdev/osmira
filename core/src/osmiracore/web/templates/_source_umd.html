@@ -1,0 +1,11 @@
+{#- UMD of a source in the Sources table, coloured after its tally (Tally
+    text). Alone (oob): every cell, swapped out of band by /sources/umd. -#}
+{% macro umd_cell(source_id, state, oob=false) -%}
+<span id="umd-{{ source_id }}"
+  {%- if state and state.tally == "pgm" %} class="os-tally-text--program"
+  {%- elif state and state.tally == "pvw" %} class="os-tally-text--preview"{% endif %}
+  {%- if state %} title="Tally {{ state.tally|upper }}"{% endif %}
+  {%- if oob %} hx-swap-oob="true"{% endif %}>{{ state.umd if state and state.umd else "" }}</span>
+{%- endmacro %}
+{% if oob %}{% for source_id, state in states.items() %}{{ umd_cell(source_id, state, true) }}
+{% endfor %}{% endif %}
