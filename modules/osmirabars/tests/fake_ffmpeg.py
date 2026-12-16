@@ -7,7 +7,9 @@
   fails at once when its SRT URL holds FAKE_FFMPEG_FAIL (e.g. ":9666"); ends
   after 10 frames, like a listener whose reader left, when it holds
   FAKE_FFMPEG_READER_LEAVES.
-Each call is logged as one JSON line in FAKE_FFMPEG_LOG, when set.
+Each call is logged as one JSON file in the folder FAKE_FFMPEG_LOG, when set:
+one file per call, written then renamed, because appending to one shared file
+from several processes loses or cuts lines on Windows.
 """
 
 import json
@@ -18,8 +20,11 @@ import time
 argv = sys.argv[1:]
 log = os.environ.get("FAKE_FFMPEG_LOG")
 if log:
-    with open(log, "a", encoding="utf-8") as file:
-        file.write(json.dumps({"pid": os.getpid(), "argv": argv}) + "\n")
+    # Named by a clock shared by all processes: sorted names = call order.
+    name = os.path.join(log, f"{time.monotonic_ns():020d}-{os.getpid()}")
+    with open(name + ".tmp", "w", encoding="utf-8") as file:
+        file.write(json.dumps({"pid": os.getpid(), "argv": argv}))
+    os.replace(name + ".tmp", name + ".json")
 
 if "-version" in argv:
     print("ffmpeg version 9.9-fake Copyright (c) the FFmpeg developers")

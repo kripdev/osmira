@@ -19,7 +19,9 @@ def fresh_probe(monkeypatch, tmp_path):
     """Each test probes its own fake FFmpeg; its calls are logged."""
     ffmpeg._probe.cache_clear()
     monkeypatch.setenv("FAKE_FFMPEG_ENCODERS", "hevc_qsv,libx265,libx264")
-    monkeypatch.setenv("FAKE_FFMPEG_LOG", str(tmp_path / "ffmpeg.log"))
+    log = tmp_path / "ffmpeg-calls"
+    log.mkdir()
+    monkeypatch.setenv("FAKE_FFMPEG_LOG", str(log))
     yield
     ffmpeg._probe.cache_clear()
 
