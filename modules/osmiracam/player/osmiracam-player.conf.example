@@ -40,8 +40,10 @@ hdmi_mode = 1920x1080@50
 # Plan video : auto (primaire puis overlays), primary, overlay, ou numero de plan
 video_plane = auto
 
-# API HTTP
+# API HTTP. Sans authentification : 127.0.0.1 par defaut (locale au node).
+# 0.0.0.0 l'ouvre au reseau (banc seulement). Adresse IPv4.
 http_port = 8081
+http_bind = 127.0.0.1
 start_camera = 1
 
 # Calques

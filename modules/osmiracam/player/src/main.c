@@ -154,7 +154,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    http_start(g.cfg.http_port);
+    http_start(g.cfg.http_bind, g.cfg.http_port);
 
     for (int i = 0; i < g.cfg.outputs; i++)
         if (g.out[i].connected)

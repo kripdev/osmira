@@ -85,6 +85,7 @@ struct config {
     int outputs;              /* outputs used (1..MAX_OUTPUTS) */
     struct output_cfg out[MAX_OUTPUTS];
     int http_port;
+    char http_bind[64];       /* IPv4 address the HTTP API listens on */
     char font[64];
     double umd_off_alpha;
     int stats_interval_s, rt_priority;
@@ -178,7 +179,7 @@ int kms_hotplug_open(void);
 bool kms_hotplug_read(int fd);
 
 /* http.c */
-bool http_start(int port);
+bool http_start(const char *bind, int port);
 void http_stop(void);
 
 #endif

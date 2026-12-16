@@ -62,12 +62,18 @@ il faudra passer au rendu GPU.
 
 Diagnostic sans écran : `./osmiracam-player -n osmiracam-player.conf` (décodage + API seulement).
 
-## 3. API HTTP (port 8080)
+## 3. API HTTP (`http_port`, 8080 par défaut ; 8081 quand l'agent lance le player)
 
 GET ou POST, au choix. Chaque commande renvoie l'état complet en JSON.
 
+L'API n'a pas d'authentification : elle n'écoute que sur `127.0.0.1` (`http_bind`),
+donc seulement depuis le node lui-même. Pour un banc depuis une autre machine :
+soit un tunnel SSH (`ssh -L 8081:127.0.0.1:8081 panelTest`, puis
+`P=http://127.0.0.1:8081`), soit `http_bind = 0.0.0.0` (dans `agent.toml`,
+`[osmiracam.player]`, quand l'agent lance le player), à remettre ensuite.
+
 ```
-P=http://panelTest:8080           # ou l'adresse IP / NetBird du Pi
+P=http://127.0.0.1:8081           # sur le node (ou par le tunnel SSH)
 
 curl $P/status                    # état (ajouter | jq pour lire)
 curl $P/select/2                  # afficher la caméra 2 (sortie 1)
