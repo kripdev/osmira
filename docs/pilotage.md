@@ -176,6 +176,12 @@ tout le JSON ; profil DS4 intégré : `control/profiles.py`) :
   `osmiracam-ptz drive` le laisse désactivé par défaut (`--allow-store` pour
   l'activer) : un appui long ne fait alors rien, pour ne pas écraser un preset
   pendant un essai.
+- **Deux validateurs, une liste de cas** : le Core (`schemas.py`, Pydantic)
+  et OsmiraCam (`mapping.py`) vérifient chacun les profils. Les cas de
+  `drivers/tests/data/input_profile_cases.json` (bornes, actions, formes
+  anciennes) sont testés des deux côtés : ce que le Core accepte, l'instance
+  doit le lire. Changer une borne ou une action d'un côté : changer l'autre
+  et les cas.
 
 ### 3. Actions génériques (`actions.py`)
 
