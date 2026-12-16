@@ -67,6 +67,9 @@ class SourceForm(BaseModel):
     username: str = ""
     password: str = ""  # empty on edit: keep the stored password
     clear_password: bool = False
+    # Duplicate: the source copied (hidden field); its password and rights
+    # are copied on create.
+    copy_of: str = ""
 
     @classmethod
     def from_source(cls, source: Source) -> "SourceForm":

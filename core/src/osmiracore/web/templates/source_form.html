@@ -13,6 +13,7 @@
 <form method="post" class="os-stack source-form"
       {%- if pull_note %} data-pull-path="{{ stored.media_stream_id }}" data-pull-server="{{ stored.media_instance_id }}"
       data-confirm="Stop pulling {{ form.label or form.id }}? {{ pull_note }}"{% endif %}>
+  {% if form.copy_of %}<input type="hidden" name="copy_of" value="{{ form.copy_of }}">{% endif %}
   <section class="os-panel">
     <div class="os-panel__header"><h2 class="os-panel__title">Source</h2></div>
     <div class="os-panel__body os-fields">
@@ -75,13 +76,15 @@
         {% call ui.field("username", "Username") %}
           <input id="username" name="username" value="{{ form.username }}" autocomplete="off">
         {% endcall %}
+        {% set copied = original and original.control_password %}
         {% call ui.field("password", "Password",
-                         help="Stored. Empty: kept." if password_set else none,
+                         help=("Copied from " ~ original.label ~ ". Empty: copied.") if copied
+                              else ("Stored. Empty: kept." if password_set else none),
                          info="Never displayed. Kept in the Core database only.") %}
           <input id="password" name="password" type="password" autocomplete="new-password">
         {% endcall %}
-        {% if password_set %}
-          <label class="os-check os-field--wide"><input type="checkbox" name="clear_password"> <span>Clear the stored password</span></label>
+        {% if password_set or copied %}
+          <label class="os-check os-field--wide"><input type="checkbox" name="clear_password" {% if form.clear_password %}checked{% endif %}> <span>{{ "No password (do not copy it)" if copied else "Clear the stored password" }}</span></label>
         {% endif %}
         {% include "_driver_options.html" %}
       </div>

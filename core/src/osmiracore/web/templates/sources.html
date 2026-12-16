@@ -80,6 +80,7 @@
         </td>
         <td>{{ umd_cell(c.id, states.get(c.id)) }}</td>
         <td class="os-table__actions"><a class="os-btn os-btn--ghost os-btn--sm" href="/sources/{{ c.id }}">Edit</a>
+          {% if not c.generator %}<a class="os-btn os-btn--ghost os-btn--sm" href="/sources/new?copy_of={{ c.id }}" aria-label="Duplicate {{ c.label }}">Duplicate</a>{% endif %}
           <form method="post" action="/sources/{{ c.id }}/delete" class="sources-delete"
                 data-confirm="{{ delete_messages[c.id] }}" onsubmit="return confirm(this.dataset.confirm)">
             <button type="submit" class="os-btn os-btn--danger os-btn--sm" aria-label="Delete {{ c.label }}">Delete</button>
