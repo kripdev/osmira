@@ -1,0 +1,774 @@
+[
+ {
+  "name": "empty profile",
+  "expect": "valid",
+  "profile": {}
+ },
+ {
+  "name": "DS4 default of the release",
+  "expect": "valid",
+  "profile": {
+   "match": {
+    "input": "evdev",
+    "usb_ids": [
+     "054c:05c4",
+     "054c:09cc"
+    ]
+   },
+   "long_press_s": 1.5,
+   "rumble": {
+    "camera_error": false,
+    "preset_store": false,
+    "preset_recall": false
+   },
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "deadzone": 0.15,
+     "curve": 2.0
+    },
+    "ABS_Y": {
+     "action": "tilt",
+     "deadzone": 0.15,
+     "curve": 2.0,
+     "invert": true
+    },
+    "ABS_RY": {
+     "action": "zoom",
+     "deadzone": 0.15,
+     "curve": 1.0,
+     "invert": true
+    },
+    "ABS_Z": {
+     "action": "focus",
+     "range": "trigger",
+     "deadzone": 0.05,
+     "max_speed": 0.4,
+     "direction": -1
+    },
+    "ABS_RZ": {
+     "action": "focus",
+     "range": "trigger",
+     "deadzone": 0.05,
+     "max_speed": 0.4,
+     "direction": 1
+    },
+    "ABS_HAT0X": {
+     "action": "select_source"
+    }
+   },
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "preset",
+     "number": 1
+    },
+    "BTN_EAST": {
+     "action": "preset",
+     "number": 2
+    },
+    "BTN_WEST": {
+     "action": "preset",
+     "number": 3
+    },
+    "BTN_NORTH": {
+     "action": "preset",
+     "number": 4
+    },
+    "BTN_TL": {
+     "action": "select_source",
+     "target": "previous"
+    },
+    "BTN_TR": {
+     "action": "select_source",
+     "target": "next"
+    },
+    "BTN_THUMBR": {
+     "action": "autofocus",
+     "on": true
+    },
+    "BTN_THUMBL": {
+     "action": "autofocus",
+     "on": false
+    }
+   }
+  }
+ },
+ {
+  "name": "every action once",
+  "expect": "valid",
+  "profile": {
+   "match": {
+    "input": "evdev",
+    "usb_ids": [
+     "054c:09cc"
+    ]
+   },
+   "axes": {
+    "ABS_X": {
+     "action": "pan"
+    },
+    "ABS_Y": {
+     "action": "tilt",
+     "invert": true
+    },
+    "ABS_RY": {
+     "action": "zoom"
+    },
+    "ABS_Z": {
+     "action": "focus",
+     "range": "trigger",
+     "direction": -1
+    },
+    "ABS_HAT0X": {
+     "action": "select_source"
+    }
+   },
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "preset",
+     "number": 1
+    },
+    "BTN_EAST": {
+     "action": "speed",
+     "axis": "zoom",
+     "value": 0.5
+    },
+    "BTN_TL": {
+     "action": "select_source",
+     "target": "previous"
+    },
+    "BTN_TR": {
+     "action": "select_source",
+     "target": "next"
+    },
+    "BTN_NORTH": {
+     "action": "select_source",
+     "target": 1
+    },
+    "BTN_WEST": {
+     "action": "stop"
+    },
+    "BTN_START": {
+     "action": "autofocus",
+     "on": true
+    }
+   }
+  }
+ },
+ {
+  "name": "deadzone at its minimum 0",
+  "expect": "valid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "deadzone": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "deadzone at its maximum 0.9",
+  "expect": "valid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "deadzone": 0.9
+    }
+   }
+  }
+ },
+ {
+  "name": "deadzone below its minimum (-0.1)",
+  "expect": "invalid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "deadzone": -0.1
+    }
+   }
+  }
+ },
+ {
+  "name": "deadzone above its maximum (0.95)",
+  "expect": "invalid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "deadzone": 0.95
+    }
+   }
+  }
+ },
+ {
+  "name": "curve at its minimum 0.2",
+  "expect": "valid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "curve": 0.2
+    }
+   }
+  }
+ },
+ {
+  "name": "curve at its maximum 5",
+  "expect": "valid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "curve": 5
+    }
+   }
+  }
+ },
+ {
+  "name": "curve below its minimum (0.1)",
+  "expect": "invalid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "curve": 0.1
+    }
+   }
+  }
+ },
+ {
+  "name": "curve above its maximum (5.5)",
+  "expect": "invalid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "curve": 5.5
+    }
+   }
+  }
+ },
+ {
+  "name": "max_speed at its minimum 0",
+  "expect": "valid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "max_speed": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "max_speed at its maximum 1",
+  "expect": "valid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "max_speed": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "max_speed below its minimum (-0.1)",
+  "expect": "invalid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "max_speed": -0.1
+    }
+   }
+  }
+ },
+ {
+  "name": "max_speed above its maximum (1.1)",
+  "expect": "invalid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "max_speed": 1.1
+    }
+   }
+  }
+ },
+ {
+  "name": "long_press_s at its minimum 0.2",
+  "expect": "valid",
+  "profile": {
+   "long_press_s": 0.2
+  }
+ },
+ {
+  "name": "long_press_s at its maximum 10",
+  "expect": "valid",
+  "profile": {
+   "long_press_s": 10
+  }
+ },
+ {
+  "name": "long_press_s below its minimum (0.1)",
+  "expect": "invalid",
+  "profile": {
+   "long_press_s": 0.1
+  }
+ },
+ {
+  "name": "long_press_s above its maximum (11)",
+  "expect": "invalid",
+  "profile": {
+   "long_press_s": 11
+  }
+ },
+ {
+  "name": "speed value -1",
+  "expect": "valid",
+  "profile": {
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "speed",
+     "axis": "pan",
+     "value": -1
+    }
+   }
+  }
+ },
+ {
+  "name": "speed value 1",
+  "expect": "valid",
+  "profile": {
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "speed",
+     "axis": "pan",
+     "value": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "speed value below -1",
+  "expect": "invalid",
+  "profile": {
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "speed",
+     "axis": "pan",
+     "value": -1.1
+    }
+   }
+  }
+ },
+ {
+  "name": "speed value above 1",
+  "expect": "invalid",
+  "profile": {
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "speed",
+     "axis": "pan",
+     "value": 1.1
+    }
+   }
+  }
+ },
+ {
+  "name": "speed on an unknown axis",
+  "expect": "invalid",
+  "profile": {
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "speed",
+     "axis": "roll",
+     "value": 0.5
+    }
+   }
+  }
+ },
+ {
+  "name": "preset 100",
+  "expect": "valid",
+  "profile": {
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "preset",
+     "number": 100
+    }
+   }
+  }
+ },
+ {
+  "name": "preset 0",
+  "expect": "invalid",
+  "profile": {
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "preset",
+     "number": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "preset 101",
+  "expect": "invalid",
+  "profile": {
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "preset",
+     "number": 101
+    }
+   }
+  }
+ },
+ {
+  "name": "preset without a number",
+  "expect": "invalid",
+  "profile": {
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "preset"
+    }
+   }
+  }
+ },
+ {
+  "name": "preset number 1.5",
+  "expect": "invalid",
+  "profile": {
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "preset",
+     "number": 1.5
+    }
+   }
+  }
+ },
+ {
+  "name": "select_source target 0",
+  "expect": "invalid",
+  "profile": {
+   "buttons": {
+    "BTN_TL": {
+     "action": "select_source",
+     "target": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "select_source target 'up'",
+  "expect": "invalid",
+  "profile": {
+   "buttons": {
+    "BTN_TL": {
+     "action": "select_source",
+     "target": "up"
+    }
+   }
+  }
+ },
+ {
+  "name": "autofocus without 'on'",
+  "expect": "invalid",
+  "profile": {
+   "buttons": {
+    "BTN_START": {
+     "action": "autofocus"
+    }
+   }
+  }
+ },
+ {
+  "name": "autofocus 'on' not a bool",
+  "expect": "invalid",
+  "profile": {
+   "buttons": {
+    "BTN_START": {
+     "action": "autofocus",
+     "on": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "unknown button action",
+  "expect": "invalid",
+  "profile": {
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "jump"
+    }
+   }
+  }
+ },
+ {
+  "name": "unknown axis action",
+  "expect": "invalid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "roll"
+    }
+   }
+  }
+ },
+ {
+  "name": "range 'pedal'",
+  "expect": "invalid",
+  "profile": {
+   "axes": {
+    "ABS_Z": {
+     "action": "focus",
+     "range": "pedal"
+    }
+   }
+  }
+ },
+ {
+  "name": "trigger direction 0",
+  "expect": "invalid",
+  "profile": {
+   "axes": {
+    "ABS_Z": {
+     "action": "focus",
+     "range": "trigger",
+     "direction": 0
+    }
+   }
+  }
+ },
+ {
+  "name": "axis invert not a bool",
+  "expect": "invalid",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "invert": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "select_source axis invert not a bool",
+  "expect": "invalid",
+  "profile": {
+   "axes": {
+    "ABS_HAT0X": {
+     "action": "select_source",
+     "invert": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "every rumble on",
+  "expect": "valid",
+  "profile": {
+   "rumble": {
+    "camera_error": true,
+    "preset_store": true,
+    "preset_recall": true
+   }
+  }
+ },
+ {
+  "name": "rumble flag not a bool",
+  "expect": "invalid",
+  "profile": {
+   "rumble": {
+    "camera_error": "yes"
+   }
+  }
+ },
+ {
+  "name": "unknown rumble setting",
+  "expect": "invalid",
+  "profile": {
+   "rumble": {
+    "always": true
+   }
+  }
+ },
+ {
+  "name": "rumble not an object",
+  "expect": "invalid",
+  "profile": {
+   "rumble": "yes"
+  }
+ },
+ {
+  "name": "usb_ids not a list",
+  "expect": "invalid",
+  "profile": {
+   "match": {
+    "usb_ids": "054c:09cc"
+   }
+  }
+ },
+ {
+  "name": "axes not an object",
+  "expect": "invalid",
+  "profile": {
+   "axes": [
+    "ABS_X"
+   ]
+  }
+ },
+ {
+  "name": "buttons not an object",
+  "expect": "invalid",
+  "profile": {
+   "buttons": "BTN_SOUTH"
+  }
+ },
+ {
+  "name": "older name select_camera on an axis",
+  "expect": "core_refuses",
+  "profile": {
+   "axes": {
+    "ABS_HAT0X": {
+     "action": "select_camera"
+    }
+   }
+  }
+ },
+ {
+  "name": "older name select_camera on a button",
+  "expect": "core_refuses",
+  "profile": {
+   "buttons": {
+    "BTN_TL": {
+     "action": "select_camera",
+     "target": "next"
+    }
+   }
+  }
+ },
+ {
+  "name": "unknown key in an axis",
+  "expect": "core_refuses",
+  "profile": {
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "speed": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "upper-case usb id",
+  "expect": "core_refuses",
+  "profile": {
+   "match": {
+    "usb_ids": [
+     "054C:09CC"
+    ]
+   }
+  }
+ },
+ {
+  "name": "full form sent by the Core (every default written out)",
+  "expect": "valid",
+  "profile": {
+   "match": {
+    "input": "evdev",
+    "usb_ids": [
+     "054c:09cc"
+    ]
+   },
+   "long_press_s": 1.5,
+   "rumble": {
+    "camera_error": false,
+    "preset_store": false,
+    "preset_recall": false
+   },
+   "axes": {
+    "ABS_X": {
+     "action": "pan",
+     "deadzone": 0.1,
+     "curve": 1.0,
+     "invert": false,
+     "max_speed": 1.0,
+     "range": "stick",
+     "direction": 1
+    },
+    "ABS_Y": {
+     "action": "tilt",
+     "deadzone": 0.1,
+     "curve": 1.0,
+     "invert": true,
+     "max_speed": 1.0,
+     "range": "stick",
+     "direction": 1
+    },
+    "ABS_RY": {
+     "action": "zoom",
+     "deadzone": 0.1,
+     "curve": 1.0,
+     "invert": false,
+     "max_speed": 1.0,
+     "range": "stick",
+     "direction": 1
+    },
+    "ABS_Z": {
+     "action": "focus",
+     "deadzone": 0.1,
+     "curve": 1.0,
+     "invert": false,
+     "max_speed": 1.0,
+     "range": "trigger",
+     "direction": -1
+    },
+    "ABS_HAT0X": {
+     "action": "select_source",
+     "deadzone": 0.1,
+     "curve": 1.0,
+     "invert": false,
+     "max_speed": 1.0,
+     "range": "stick",
+     "direction": 1
+    }
+   },
+   "buttons": {
+    "BTN_SOUTH": {
+     "action": "preset",
+     "number": 1
+    },
+    "BTN_EAST": {
+     "action": "speed",
+     "axis": "zoom",
+     "value": 0.5
+    },
+    "BTN_TL": {
+     "action": "select_source",
+     "target": "previous"
+    },
+    "BTN_TR": {
+     "action": "select_source",
+     "target": "next"
+    },
+    "BTN_NORTH": {
+     "action": "select_source",
+     "target": 1
+    },
+    "BTN_WEST": {
+     "action": "stop"
+    },
+    "BTN_START": {
+     "action": "autofocus",
+     "on": true
+    }
+   }
+  }
+ }
+]
