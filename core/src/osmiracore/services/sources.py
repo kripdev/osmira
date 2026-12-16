@@ -107,8 +107,14 @@ def get_source(session: Session, source_id: str) -> Source:
 
 
 def create_source(
-    session: Session, data: SourceCreate, configured: ConfiguredPaths = _unknown
+    session: Session,
+    data: SourceCreate,
+    configured: ConfiguredPaths = _unknown,
+    copy_of: str | None = None,
 ) -> Source:
+    """`copy_of`: the source duplicated (web page): its camera password, when
+    none is typed, and its rights are copied too, in the same transaction."""
+    original = duplicable(session, copy_of) if copy_of else None
     if data.id is not None and session.get(Source, data.id) is not None:
         raise ConflictError(f"source '{data.id}' already exists")
     labels.check_free(session, Source, data.label, "source")
@@ -116,8 +122,65 @@ def create_source(
     source = Source(id=source_id, control_password=None)
     _apply(session, source, data, configured)  # fill it before adding: no half-filled row
     session.add(source)
+    if original is not None:
+        if data.control.password is None:  # "" = cleared on purpose
+            source.control_password = original.control_password
+        _copy_rights(session, original.id, source_id)
     session.commit()
     return source
+
+
+def duplicable(session: Session, source_id: str) -> Source:
+    """A source that may be duplicated: not a test pattern (made from the page
+    of its osmirabars instance, ADR 0029)."""
+    source = get_source(session, source_id)
+    if source.generator is not None:
+        raise NotFoundError(
+            f"source {labels.named(source)} is a test pattern: add patterns from the page "
+            f"of {labels.named(source.generator.instance)}"
+        )
+    return source
+
+
+def copy_stream_id(session: Session, source: Source) -> str:
+    """A free path name for the copy of a pulled source: "cam4-copy", then
+    "cam4-copy-2"... (two sources cannot pull into one path)."""
+    taken = set(
+        session.scalars(
+            select(Source.media_stream_id).where(
+                Source.media_instance_id == source.media_instance_id
+            )
+        )
+    )
+    base, n = f"{source.media_stream_id}-copy", 1
+    candidate = base
+    while candidate in taken:
+        n += 1
+        candidate = f"{base}-{n}"
+    return candidate
+
+
+def _copy_rights(session: Session, original_id: str, source_id: str) -> None:
+    """Same rights as the original on each instance; the copy goes after the
+    last position of the instance (no position stays no position, ADR 0031)."""
+    for right in session.scalars(select(Right).where(Right.source_id == original_id)).all():
+        position = None
+        if right.position is not None:
+            last = session.scalar(
+                select(func.max(Right.position)).where(Right.instance_id == right.instance_id)
+            )
+            position = (last or 0) + 1
+        session.add(
+            Right(
+                instance_id=right.instance_id,
+                source_id=source_id,
+                position=position,
+                decode=right.decode,
+                view=right.view,
+                control=right.control,
+            )
+        )
+        session.flush()  # the next max() sees this position
 
 
 def update_source(

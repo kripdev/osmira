@@ -16,8 +16,9 @@ from markupsafe import Markup
 
 from osmiracore.api.deps import BusDep, SessionDep
 from osmiracore.gamepads import GamepadModel, drawing, get_model
+from osmiracore.models import InputProfile
 from osmiracore.schemas import InputProfileCreate, InputProfileUpdate
-from osmiracore.services import input_profiles, instances
+from osmiracore.services import input_profiles, instances, labels
 from osmiracore.services.errors import ConflictError, NotFoundError
 from osmiracore.web.admin import _done, _messages
 from osmiracore.web.forms import FormError, _validate
@@ -173,7 +174,7 @@ def profile_new(
     if copy_of:
         source = input_profiles.get_profile(session, copy_of)
         model = _model(source.gamepad)
-        values = to_values("", _copy_label(session, source.label), source.data)
+        values = to_values("", labels.copy_label(session, InputProfile, source.label), source.data)
     else:
         model = _model(gamepad)
         values = to_values("", "", copy.deepcopy(model.default_profile))
@@ -240,16 +241,6 @@ def profile_delete(session: SessionDep, bus: BusDep, profile_id: str) -> Redirec
     input_profiles.delete_profile(session, profile_id)
     bus.sync(session)
     return _done("/drivers")
-
-
-def _copy_label(session: SessionDep, label: str) -> str:
-    """A free label for a copy: "DS4 soft (copy)", then "(copy 2)", "(copy 3)"..."""
-    taken = {p.label.strip().casefold() for p in input_profiles.list_profiles(session)}
-    candidate, n = f"{label} (copy)", 1
-    while candidate.casefold() in taken:
-        n += 1
-        candidate = f"{label} (copy {n})"
-    return candidate
 
 
 async def _form_values(request: Request) -> dict[str, str]:

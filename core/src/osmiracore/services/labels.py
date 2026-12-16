@@ -22,3 +22,22 @@ def check_free(
     for other_id, other_label in rows:
         if other_id != own_id and other_label.strip().casefold() == wanted:
             raise ConflictError(f"label '{label.strip()}' is already used by another {kind}")
+
+
+LABEL_MAX = 64  # schemas: labels are 1 to 64 characters
+
+
+def copy_label(session: Session, model: type[Base], label: str) -> str:
+    """A free label for a copy: "CAM 4 (copy)", then "(copy 2)", "(copy 3)"...
+    The original label is cut if needed, so the copy stays within LABEL_MAX."""
+    taken = {
+        other.strip().casefold()
+        for other in session.scalars(select(model.label))  # type: ignore[attr-defined]
+    }
+    n = 1
+    while True:
+        suffix = " (copy)" if n == 1 else f" (copy {n})"
+        candidate = label.strip()[: LABEL_MAX - len(suffix)] + suffix
+        if candidate.casefold() not in taken:
+            return candidate
+        n += 1
