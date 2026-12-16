@@ -7,7 +7,8 @@
 #
 #   /opt/osmira/core-venv          the Core, non-editable, exactly from core/uv.lock
 #   /etc/osmira/core.env           settings (written at the first install only)
-#   /var/lib/osmira-core           SQLite database (kept), backups/ (one per update, 5 kept)
+#   /var/lib/osmira-core           SQLite database (kept), backups/ (one per update, 5 kept),
+#                                  measures database (kept, never backed up, ADR 0033)
 #   journalctl -u osmira-core      log
 #
 # Examples:
@@ -130,6 +131,7 @@ install_data() {
 }
 
 # Copies a database (with its journal, if any) to the path of core.env.
+# The measures file is not imported (ADR 0033): the Core starts it empty.
 import_database() {
     local source db
     source=$IMPORT_FROM
@@ -146,7 +148,8 @@ import_database() {
     done
 }
 
-# A consistent copy of the database (SQLite backup API: a journal left by a
+# A consistent copy of the database (the measures file is not copied,
+# ADR 0033) (SQLite backup API: a journal left by a
 # crash is taken into account), before an update.
 backup_database() {
     local db target

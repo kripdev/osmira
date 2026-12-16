@@ -28,10 +28,10 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qsl, quote, urlsplit
 
 import httpx2
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from osmiracore.models import InstanceSample, NodeMetric, Source, SrtSample
+from osmiracore.models import Source, SrtSample
 from osmiracore.schemas import (
     ExposedMedia,
     ExposedPath,
@@ -50,7 +50,6 @@ log = logging.getLogger(__name__)
 
 # MediaMTX track codec names -> names used in the source media block.
 CODECS = {"H265": "hevc", "H264": "h264", "AV1": "av1", "VP9": "vp9", "MPEG-2 Video": "mpeg2"}
-PURGE_EVERY_S = 3600.0
 
 
 # --- matching streams to sources and instances ------------------------------------
@@ -149,13 +148,10 @@ class SrtCollector:
         session_factory: sessionmaker[Session],
         http: httpx2.AsyncClient,
         interval_s: float,
-        retention_days: float,
     ) -> None:
         self._session_factory = session_factory
         self._http = http
         self._interval_s = interval_s
-        self._retention_s = retention_days * 86400
-        self._last_purge = 0.0
         self.states: dict[str, ServerState] = {}
         # Host of each server's API, to match source SRT URLs (refreshed each run).
         self._server_hosts: dict[str, str] = {}
@@ -273,12 +269,6 @@ class SrtCollector:
     def _store(self, samples: list[SrtSample], now: float) -> None:
         with self._session_factory() as session:
             session.add_all(samples)
-            if now - self._last_purge >= PURGE_EVERY_S:
-                limit = now - self._retention_s
-                session.execute(delete(SrtSample).where(SrtSample.ts < limit))
-                session.execute(delete(InstanceSample).where(InstanceSample.ts < limit))
-                session.execute(delete(NodeMetric).where(NodeMetric.ts < limit))
-                self._last_purge = now
             session.commit()
 
 

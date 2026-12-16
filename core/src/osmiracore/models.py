@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import JSON, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from osmiracore.db import Base
+from osmiracore.db import Base, MeasuresBase
 
 
 class Source(Base):
@@ -240,7 +240,7 @@ class NodeCatalog(Base):
     payload: Mapped[dict[str, Any]] = mapped_column(JSON)  # schemas.Catalog
 
 
-class SrtSample(Base):
+class SrtSample(MeasuresBase):
     """One reading of one SRT link, every few seconds (ADR 0010).
 
     link = "source": source -> media server (the server receives);
@@ -281,7 +281,7 @@ class SrtSample(Base):
     buffer_ms: Mapped[float | None]
 
 
-class InstanceSample(Base):
+class InstanceSample(MeasuresBase):
     """What an instance reports about each stream it receives, every few
     seconds (from its node's status). Gives the receiver side of every link,
     and the only statistics of direct source -> instance links.
@@ -325,7 +325,7 @@ class InstanceSample(Base):
     cma_free_mb: Mapped[float | None]
 
 
-class NodeMetric(Base):
+class NodeMetric(MeasuresBase):
     """System figures of a node, one row per status (every few seconds)."""
 
     __tablename__ = "node_metrics"

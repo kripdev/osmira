@@ -74,7 +74,7 @@ def mtx(client):
 def collect(client, fake) -> None:
     """One periodic read of the Core (direct), against the fake MediaMTX."""
     http = httpx2.AsyncClient(transport=httpx2.MockTransport(fake.handler))
-    collector = SrtCollector(client.app.state.session_factory, http, interval_s=5, retention_days=7)
+    collector = SrtCollector(client.app.state.session_factory, http, interval_s=5)
     client.app.state.srt_collector = collector
     client.portal.call(collector.collect_once)
 

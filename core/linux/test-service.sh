@@ -55,6 +55,7 @@ check "settings readable by osmira only" test "$(stat -c %U:%G:%a /etc/osmira/co
 check "database owned by osmira" test "$(stat -c %U "$DB")" = osmira
 wait_for "API answers" 30 answers
 check "imported node served" has_node
+check "measures file made by the Core" test "$(stat -c %U "$STATE/osmiracore-measures.db")" = osmira
 
 first=$(main_pid)
 kill -9 "$first"
@@ -65,6 +66,7 @@ wait_for "API answers again" 30 answers
 "$HERE/install.sh" update --uv "$UV"
 check "active after update" systemctl is-active --quiet osmira-core
 check "one backup made by update" test "$(find "$STATE/backups" -name 'osmiracore-*.db' | wc -l)" = 1
+check "measures not backed up" test -z "$(find "$STATE/backups" -name '*measures*')"
 check "backup holds the node" python3 -c "
 import glob, sqlite3, sys
 db = sqlite3.connect(glob.glob('$STATE/backups/osmiracore-*.db')[0])
