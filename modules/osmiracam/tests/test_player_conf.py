@@ -55,6 +55,7 @@ def test_general_section(player_settings):
     conf = parse(render(config, player_settings))
     assert (conf["cam1"]["latency_ms"], conf["cam2"]["latency_ms"]) == ("20", "40")
     assert general["http_port"] == "8081"
+    assert general["http_bind"] == "127.0.0.1"  # the API is local by default
     assert general["hdmi_mode"] == "1920x1080@50"
 
 
@@ -101,12 +102,13 @@ def test_extra_sources_are_left_out(player_settings):
 
 def test_newline_in_label_cannot_break_the_file(player_settings):
     data = core_config([("cam1", 1, True)])
-    data["sources"][0]["label"] = "PLATEAU\n[general]\nhttp_port = 1"
+    data["sources"][0]["label"] = "PLATEAU\n[general]\nhttp_port = 1\nhttp_bind = 0.0.0.0"
     config = InstanceConfig.from_json(data)
 
     conf = parse(render(config, player_settings))
 
     assert conf["general"]["http_port"] == "8081"
+    assert conf["general"]["http_bind"] == "127.0.0.1"
     assert conf["cam1"]["label"].startswith("PLATEAU")
 
 

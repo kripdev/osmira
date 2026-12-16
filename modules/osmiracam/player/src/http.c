@@ -1,4 +1,6 @@
 /* http.c — local HTTP API (libmicrohttpd): /status, /select, /tally, /label, /input. */
+#include <arpa/inet.h>
+#include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -284,16 +286,26 @@ static void http_done(void *cls, struct MHD_Connection *c, void **con_cls,
 
 static struct MHD_Daemon *httpd;
 
-bool http_start(int port)
+bool http_start(const char *bind, int port)
 {
+    /* 127.0.0.1 by default: the API has no authentication (http_bind). */
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof addr);
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons((uint16_t)port);
+    if (inet_pton(AF_INET, bind, &addr.sin_addr) != 1) {
+        logm("HTTP: invalid http_bind \"%s\" (IPv4 address expected)", bind);
+        return false;
+    }
     httpd = MHD_start_daemon(
         MHD_USE_INTERNAL_POLLING_THREAD | MHD_USE_ERROR_LOG, (uint16_t)port, NULL, NULL,
         http_cb, NULL, MHD_OPTION_NOTIFY_COMPLETED, http_done, NULL,
-        MHD_OPTION_CONNECTION_TIMEOUT, (unsigned)10, MHD_OPTION_END);
+        MHD_OPTION_CONNECTION_TIMEOUT, (unsigned)10, MHD_OPTION_SOCK_ADDR,
+        (struct sockaddr *)&addr, MHD_OPTION_END);
     if (!httpd)
-        logm("HTTP: cannot listen on port %d", port);
+        logm("HTTP: cannot listen on %s:%d", bind, port);
     else
-        logm("HTTP: API on port %d", port);
+        logm("HTTP: API on %s:%d", bind, port);
     return httpd != NULL;
 }
 

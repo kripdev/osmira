@@ -46,7 +46,7 @@ class OsmiraCamAdapter:
         player = self._settings.player
         self._http = player_http or httpx2.AsyncClient(
             # Local player: short timeout, and never through an HTTP proxy.
-            base_url=f"http://127.0.0.1:{player.http_port}",
+            base_url=f"http://{player.client_host}:{player.http_port}",
             timeout=1.0,
             trust_env=False,
         )

@@ -124,6 +124,7 @@ def general(
         f"outputs = {output_count(config)}",
         f"srt_latency_ms = {DEFAULT_LATENCY_MS}",
         f"http_port = {settings.http_port}",
+        f"http_bind = {settings.http_bind}",
     ]
     lines += [f"{key} = {_one_line(value)}" for key, value in sorted(settings.general.items())]
     return lines

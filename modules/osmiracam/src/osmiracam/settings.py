@@ -1,6 +1,7 @@
 """Local settings of OsmiraCam on a node: the [osmiracam] table of agent.toml
 (see agent/agent.toml.example)."""
 
+import ipaddress
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,9 @@ class PlayerSettings:
     binary: Path
     conf_path: Path
     http_port: int = 8081
+    # IPv4 address the player's HTTP API listens on. It has no authentication:
+    # local only by default, "0.0.0.0" opens it to the network (benches).
+    http_bind: str = "127.0.0.1"
     # Inputs of the player ("cameras" in osmiracam-player.conf), 1 to MAX_SLOTS.
     # The real limit is the hardware: on a Pi 4, 4 1080p50 streams, at most
     # one of them H.264 (ADR 0020).
@@ -36,6 +40,11 @@ class PlayerSettings:
     # Extra keys of outputs 2.. ([osmiracam.player.output2]...), copied into
     # [outputN]. Output 1 is set by `general` (connector, hdmi_mode...).
     outputs: dict[int, dict[str, str]] = field(default_factory=dict)
+
+    @property
+    def client_host(self) -> str:
+        """Address the adapter uses to reach the player's API."""
+        return "127.0.0.1" if self.http_bind == "0.0.0.0" else self.http_bind
 
 
 @dataclass(frozen=True)
@@ -73,12 +82,20 @@ def load(data: dict[str, Any], settings_dir: Path, state_dir: Path) -> OsmiraCam
     window = int(pv.get("window", 3))
     if not 1 <= window <= slots:
         raise ValueError(f"[osmiracam.player] window = {window}, expected 1 to slots ({slots})")
+    http_bind = str(pv.get("http_bind", "127.0.0.1"))
+    try:
+        ipaddress.IPv4Address(http_bind)
+    except ValueError:
+        raise ValueError(
+            f"[osmiracam.player] http_bind = {http_bind!r}, expected an IPv4 address"
+        ) from None
     player = PlayerSettings(
         binary=resolve(pv.get("binary", DEFAULT_BINARY)),
         conf_path=(
             resolve(pv["conf_path"]) if "conf_path" in pv else state_dir / "osmiracam-player.conf"
         ),
         http_port=int(pv.get("http_port", 8081)),
+        http_bind=http_bind,
         slots=slots,
         window=window,
         jump_timeout_s=float(pv.get("jump_timeout_s", 5.0)),

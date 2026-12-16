@@ -21,6 +21,7 @@ def test_example_file_gives_the_module_settings(tmp_path):
     loaded = cam_settings.load(agent.modules["osmiracam"], agent.settings_dir, tmp_path)
 
     assert loaded.player.http_port == 8081
+    assert loaded.player.http_bind == "127.0.0.1"
     assert loaded.player.slots == 4
     assert loaded.player.general["hdmi_mode"] == "1920x1080@50"
     expected = (agent.settings_dir / "../modules/osmiracam/player/osmiracam-player").resolve()
@@ -36,6 +37,30 @@ def test_relative_paths_start_at_the_settings_folder(tmp_path):
 
     assert loaded.player.binary == (tmp_path / "bin" / "osmiracam-player").resolve()
     assert loaded.player.conf_path == (tmp_path / "here.conf").resolve()
+
+
+@pytest.mark.parametrize(
+    ("bind", "client"),
+    [("127.0.0.1", "127.0.0.1"), ("0.0.0.0", "127.0.0.1"), ("100.64.0.7", "100.64.0.7")],
+)
+def test_player_api_address(tmp_path, bind, client):
+    """The player listens on http_bind; the adapter reaches it there, or
+    on 127.0.0.1 when it listens on every address."""
+    loaded = cam_settings.load({"player": {"http_bind": bind}}, tmp_path, tmp_path)
+
+    assert (loaded.player.http_bind, loaded.player.client_host) == (bind, client)
+
+
+def test_player_api_is_local_by_default(tmp_path):
+    loaded = cam_settings.load({}, tmp_path, tmp_path)
+
+    assert loaded.player.client_host == loaded.player.http_bind == "127.0.0.1"
+
+
+@pytest.mark.parametrize("bind", ["panelTest", "::1", "0.0.0.0:8081", ""])
+def test_player_api_address_must_be_ipv4(tmp_path, bind):
+    with pytest.raises(ValueError, match="http_bind"):
+        cam_settings.load({"player": {"http_bind": bind}}, tmp_path, tmp_path)
 
 
 @pytest.mark.parametrize("slots", [0, 17])

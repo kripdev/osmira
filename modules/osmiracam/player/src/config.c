@@ -29,6 +29,7 @@ void config_defaults(void)
     c->extra_hw_frames = 2;
     strcpy(c->drm_device, "auto");
     c->http_port = 8080;
+    strcpy(c->http_bind, "127.0.0.1"); /* local only: no authentication */
     c->cameras = 4;
     c->outputs = 1;
     for (int i = 0; i < MAX_OUTPUTS; i++) {
@@ -99,7 +100,8 @@ static int set_general(const char *k, const char *v)
     CFG_INT(srt_latency_ms) CFG_INT(connect_timeout_ms) CFG_INT(stall_timeout_ms)
     CFG_INT(reconnect_ms) CFG_STR(hwaccel) CFG_STR(hwaccel_device) CFG_INT(extra_hw_frames)
     CFG_STR(hevc_decoder) CFG_STR(h264_decoder)
-    CFG_STR(drm_device) CFG_INT(cameras) CFG_INT(outputs) CFG_INT(http_port) CFG_STR(font)
+    CFG_STR(drm_device) CFG_INT(cameras) CFG_INT(outputs) CFG_INT(http_port) CFG_STR(http_bind)
+    CFG_STR(font)
     CFG_DBL(umd_off_alpha) CFG_INT(stats_interval_s) CFG_INT(rt_priority) CFG_STR(loglevel)
     return set_output(&c->out[0], k, v);
 }
