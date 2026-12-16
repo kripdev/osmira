@@ -44,9 +44,9 @@ async def states(bars_adapter) -> dict[str, str]:
 
 def launches(tmp_path) -> list[list[str]]:
     """Patterns started by the fake FFmpeg (not the encoder checks)."""
-    log = tmp_path / "ffmpeg.log"
-    lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
-    return [entry["argv"] for entry in map(json.loads, lines) if "pipe:1" in entry["argv"]]
+    calls = sorted((tmp_path / "ffmpeg-calls").glob("*.json"))
+    entries = [json.loads(call.read_text(encoding="utf-8")) for call in calls]
+    return [entry["argv"] for entry in entries if "pipe:1" in entry["argv"]]
 
 
 def test_the_agent_finds_the_module():
