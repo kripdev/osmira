@@ -26,6 +26,10 @@ a.os-btn{text-decoration:none}
 .os-tally{display:inline-block;padding:2px 7px;border-radius:var(--radius-sm);font:600 11px/14px var(--font-sans);letter-spacing:.3px}
 .os-tally--program{background:var(--tally-program);color:var(--on-tally-program)}
 .os-tally--preview{background:var(--tally-preview);color:var(--on-tally-preview)}
+/* Tally text: a UMD in a table, coloured after the tally of its source. Text
+   colour only, no fill: never mistaken for an ON AIR badge or an error. */
+.os-tally-text--program{color:var(--tally-program);font-weight:600}
+.os-tally-text--preview{color:var(--tally-preview);font-weight:600}
 
 /* TallySelector: OFF / PVW / PGM of a source, set by hand. The active state is
    solid, like a TallyBadge; the others stay grey. */
