@@ -1,6 +1,7 @@
 [project]
 name = "osmira-agent"
 version = "0.1.0"
+license = "GPL-3.0-or-later"
 description = "Osmira agent: the only program of a node that talks to OsmiraCore; runs module instances through adapters"
 requires-python = ">=3.13"
 dependencies = [

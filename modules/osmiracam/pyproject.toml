@@ -1,6 +1,7 @@
 [project]
 name = "osmiracam"
 version = "0.1.0"
+license = "GPL-3.0-or-later"
 description = "OsmiraCam module: adapter for the Osmira agent, osmiracam-player driving, camera control with a gamepad"
 requires-python = ">=3.13"
 dependencies = [

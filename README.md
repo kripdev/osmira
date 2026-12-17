@@ -154,3 +154,8 @@ Core as a systemd service.
 - Older documents, in French: [vision](docs/vision.md),
   [test environment](docs/environnement-de-test.md),
   [measurements](docs/mesures/), [roadmap](docs/roadmap.md)
+
+## License
+
+Osmira is free software, released under the
+[GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`).
