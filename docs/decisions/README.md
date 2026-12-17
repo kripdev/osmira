@@ -57,6 +57,8 @@ Règles :
 | [0030](0030-player-screen-hotplug.md) | Player: screens followed live through kernel hotplug events, output released on unplug, start without a screen, `connector = auto` = fixed port, missing mode refused and reported | Accepted |
 | [0031](0031-disabled-and-unpositioned-sources.md) | Disabled sources (kept, greyed out, given to no instance, not pulled nor generated, NO SIGNAL on outputs showing them); sources without a position (routable, out of the gamepad cycle); source name in Routing opens its form | Accepted |
 | [0032](0032-core-knows-its-modules.md) | The Core knows each module while there are three or four; the agent stays generic; a module contract on the Core side before OsmiraView (partly supersedes 0019) | Accepted |
+| [0033](0033-measures-database.md) | Measurements in their own SQLite file `osmiracore-measures.db` (WAL, hourly purge, neither backed up nor imported; partly supersedes 0028) | Accepted |
+| [0034](0034-osmiracam-window-engine.md) | A second OsmiraCam engine, `osmiracam-window`: one mpv window per output on a Linux desktop, same local API as the player, installed without root | Accepted |
 
 ## Modèle
 
