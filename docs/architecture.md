@@ -136,6 +136,13 @@ Adapter ── the module's language (local HTTP, file, API) ─► Module
   - several video outputs (1 to 4), one display thread per screen; screens
     followed live (kernel hotplug events, ADR 0030), output N on the N-th
     port with `connector = auto`.
+- **osmiracam-window** (Python, `modules/osmiracam/src/osmiracam/window/`,
+  ADR 0034): the engine for a Linux desktop, chosen with
+  `[osmiracam.player] binary`. Same local HTTP API and conf as the player;
+  one mpv window per output (JSON IPC), only the shown inputs decoded (the
+  others `standby`), switch by reloading the stream (about 0.5 s), overlays
+  drawn by mpv. Closing a window stops the agent. Installed without root
+  (`agent/linux/install-user.sh`), started by hand in the desktop session.
 
 ## Communication Core ↔ agent (ADR 0005, API: [api.md](api.md))
 
