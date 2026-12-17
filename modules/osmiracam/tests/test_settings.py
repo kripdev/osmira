@@ -39,6 +39,13 @@ def test_relative_paths_start_at_the_settings_folder(tmp_path):
     assert loaded.player.conf_path == (tmp_path / "here.conf").resolve()
 
 
+def test_a_bare_engine_name_is_found_in_the_path(tmp_path):
+    """ADR 0034: binary = "osmiracam-window", installed with the module."""
+    loaded = cam_settings.load({"player": {"binary": "osmiracam-window"}}, tmp_path, tmp_path)
+
+    assert loaded.player.binary == Path("osmiracam-window")
+
+
 @pytest.mark.parametrize(
     ("bind", "client"),
     [("127.0.0.1", "127.0.0.1"), ("0.0.0.0", "127.0.0.1"), ("100.64.0.7", "100.64.0.7")],

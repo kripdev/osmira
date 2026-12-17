@@ -75,6 +75,10 @@ def load(data: dict[str, Any], settings_dir: Path, state_dir: Path) -> OsmiraCam
         p = Path(value).expanduser()
         return p if p.is_absolute() else (settings_dir / p).resolve()
 
+    def program(value: str) -> Path:
+        """A bare name (osmiracam-window) is found in the PATH when started."""
+        return Path(value) if "/" not in value and "\\" not in value else resolve(value)
+
     pv = data.get("player", {})
     slots = int(pv.get("slots", 4))
     if not 1 <= slots <= MAX_SLOTS:
@@ -90,7 +94,7 @@ def load(data: dict[str, Any], settings_dir: Path, state_dir: Path) -> OsmiraCam
             f"[osmiracam.player] http_bind = {http_bind!r}, expected an IPv4 address"
         ) from None
     player = PlayerSettings(
-        binary=resolve(pv.get("binary", DEFAULT_BINARY)),
+        binary=program(str(pv.get("binary", DEFAULT_BINARY))),
         conf_path=(
             resolve(pv["conf_path"]) if "conf_path" in pv else state_dir / "osmiracam-player.conf"
         ),
