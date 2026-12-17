@@ -1,6 +1,7 @@
 [project]
 name = "osmiracore"
 version = "0.1.0"
+license = "GPL-3.0-or-later"
 description = "Osmira central server: configuration, rights, matrix, tally and UMD for the nodes and their instances"
 requires-python = ">=3.13"
 dependencies = [
