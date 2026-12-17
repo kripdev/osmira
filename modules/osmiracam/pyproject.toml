@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 osmiracam-ptz = "osmiracam.control.cli:main"
+osmiracam-window = "osmiracam.desktop.main:main"
 
 # How the agent finds this module (ADR 0019): the module name and its adapter.
 [project.entry-points."osmira.adapters"]

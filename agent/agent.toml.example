@@ -53,6 +53,9 @@ allow_preset_store = true
 
 [osmiracam.player]
 binary = "../modules/osmiracam/player/osmiracam-player"
+# On a Linux desktop (ADR 0034): binary = "osmiracam-window", one mpv window per
+# output, only the shown inputs decoded (modules/osmiracam/desktop.md). The
+# [osmiracam.player.general] keys below are the C player's: leave them out then.
 # Default: state/<instance id>/osmiracam-player.conf
 # conf_path = "state/osmiracam-player.conf"
 # Port 8080 is taken on panelTest (see docs/environnement-de-test.md).

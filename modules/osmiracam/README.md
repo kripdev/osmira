@@ -184,6 +184,11 @@ l'écran n'est pas coupée. `osmiracam-player` n'est relancé que si un réglage
 change dans `agent.toml` (`[osmiracam.player.general]`). La latence SRT est propre à
 chaque entrée : la changer dans le Core ne reconnecte que l'entrée concernée.
 
+## Sur un PC de bureau Linux
+
+Moteur `osmiracam-window` (une fenêtre mpv par sortie, ADR 0034) : voir
+[desktop.md](desktop.md).
+
 ## Limite actuelle du player
 
 `osmiracam-player` a 4 entrées fixes. Les caméras de la configuration les remplissent

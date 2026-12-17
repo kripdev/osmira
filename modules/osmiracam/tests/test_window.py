@@ -281,3 +281,16 @@ async def test_two_fast_presses_go_two_steps(settings):
     assert cam(agent).selected[1] == "cam3"
     await until(lambda: cam(agent).shown_source(1) == "cam3")
     assert pilot.target is None  # cam3 is shown, without the control right
+
+
+async def test_a_standby_input_is_shown_at_once(settings):
+    """ADR 0034: osmiracam-window decodes only the inputs on screen and
+    reports the others "standby"; a jump does not wait for them."""
+    player = SlowPlayer()
+    player.stale = {"state": "standby", "signal": False}
+    agent = make_agent(settings, FakeCore(core_config(TEN)), FakeSpawner(), player)
+    await agent.refresh()
+
+    await agent.on_event(CoreEvent("select", {"output": 1, "source_id": "cam6"}))
+
+    await until(lambda: player.selects == [2], timeout=0.5)  # jump_timeout_s is 5 s

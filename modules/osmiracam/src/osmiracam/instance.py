@@ -51,6 +51,9 @@ SELECT_RETRY_INTERVAL_S = 0.5
 STALE_ERROR_S = 0.5
 READY_POLL_S = 0.05  # how often a jump asks the player whether the new source is decoded
 WATCH_POLL_S = 0.1  # how often the inputs just repointed are checked
+# An engine that decodes only the inputs on screen (osmiracam-window, ADR 0034)
+# reports the others in this state: nothing to wait for before showing them.
+STANDBY = "standby"
 LABEL_MAX_BYTES = 95  # the player cuts longer UMD texts
 
 
@@ -257,6 +260,8 @@ class OsmiraCamInstance:
                 status = {}
             entry = next((e for e in status.get("cameras", []) if e.get("cam") == slot), None)
             if entry is not None and entry.get("url", url) == url:
+                if entry.get("state") == STANDBY:
+                    return  # decoded once on screen (ADR 0034)
                 streaming = entry.get("state") == "streaming" and entry.get("signal", True)
                 if streaming and self._fresh(slot, entry):
                     return
@@ -407,8 +412,8 @@ class OsmiraCamInstance:
             settled = set()
             for slot in pending:
                 entry = entries.get(slot)
-                if entry is None or entry.get("url") == "":
-                    settled.add(slot)  # disabled input: nothing to wait for
+                if entry is None or entry.get("url") == "" or entry.get("state") == STANDBY:
+                    settled.add(slot)  # disabled or standby input: nothing to wait for
                     continue
                 streaming = entry.get("state") == "streaming" and entry.get("signal", True)
                 if (streaming and self._fresh(slot, entry)) or self._failed(
