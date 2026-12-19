@@ -136,7 +136,7 @@ add the decoder: ~40 ms in H.264, ~5 ms in HEVC (ADR 0020).
 | SRT | listener or caller, **H.264 or H.265** | listener or caller, **H.264 only** (fixed by Sony) | since firmware 1.2.0 (tested on 1.8.0): listener or caller, H.264 Main or H.265, **CBR only**, latency ≥ 20 ms; absent from 1.1.1 |
 | RTSP | yes (not tested) | H.264 or H.265, `rtsp://…/media/video1`, TCP | H.264 or H.265, `rtsp://…:554/rtpstream/config1` (main), Digest; tested in H.264 and H.265, UDP faster than TCP |
 | NDI | NDI HX2 (not tested) | NDI\|HX2, H.264/H.265, licence included (not tested) | NDI\|HX (off; forces H.264; not tested) |
-| 50 fps stream | yes, in SRT H.265 at 16–24 Mb/s | only when the camera output is **1080p** (output in 1080i caps the stream at 25 fps); this also changes the SDI/HDMI output | yes, 1080p50 at the factory frame frequency 50 Hz (4K not at 50) |
+| 50 fps stream | yes, in SRT H.265 at 16–24 Mb/s | only when the camera output is **1080p** (output in 1080i caps the stream at 25 fps); this also changes the SDI/HDMI output | yes, 1080p50 at the factory frame frequency 50 Hz (4K not at 50), **also with the output in 1080i50** (stream unchanged, 2026-12-19) |
 | Change settings by CGI | yes, SRT stream stopped first, `POST` | yes, `GET`, live (picture back in a few seconds) | yes, `POST /admin/config` of the web app (not documented), live, Digest administrator |
 | Fits the Pi player (HEVC 8-bit or H.264, ADR 0020) | yes, SRT H.265 directly | yes: SRT H.264 directly (since 2026-12-01, ~35 ms more decoding than HEVC, at most one H.264 1080p50 per Pi 4 next to 3 HEVC), or RTSP H.265 **Main** pulled by MediaMTX and served in SRT (default H.265 profile is Main 10, to change) | yes, SRT H.265 Main or H.264 directly (firmware ≥ 1.2.0) |
 

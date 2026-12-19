@@ -104,12 +104,19 @@ image settings for the measurements, main stream CBR 20 Mb/s:
 | Same, repeated | 124 ms | 340 ms (0.91) | 525 ms (0.95) |
 | **SRT H.265** CBR 20 Mb/s | 131 ms | 345 ms (0.90) | 545 ms (0.95) |
 | RTSP H.264 over UDP, CBR 20 Mb/s (same session) | 147 ms | 410 ms (0.86) | 605 ms (0.94) |
+| SRT H.264, **camera output (HDMI/SDI) in 1080i50** (`dp20=2`) | 122 ms | 345 ms (0.89) | 540 ms (0.92) |
 
 - **SRT is ~65 ms faster than RTSP over UDP** (340–345 against 410 ms),
   in H.264 as in H.265.
 - **The head starts sooner on 1.8.0**: 125–145 ms after the command
   against 230–290 ms on 1.1.1, so the command → picture goes down to
   ~530 ms in SRT (725–766 ms in RTSP/UDP on 1.1.1).
+- **Output in 1080i50 changes nothing on the stream** (unlike the FR7,
+  whose 1080i output caps the stream at 25 fps): the SRT and RTSP streams
+  stay 1080p50 progressive, 50 different pictures per second (no repeated
+  frame during the moves), same latency. The camera can feed the
+  production in 1080i and Osmira in 1080p50 at the same time. Output put
+  back to 1080p (`dp20=1`) afterwards; the change needed no restart.
 - Left on the camera at the end: SRT on (listener 5100, latency 20 ms),
   main stream CBR 20 Mb/s H.264; image settings back to factory.
 
@@ -135,5 +142,5 @@ image settings for the measurements, main stream CBR 20 Mb/s:
 1. SRT through MediaMTX (pulled with `?latency=20`), then the whole Osmira
    path: the camera as an SRT source of the Core, `osmiracam-window` on the
    laptop or `osmiracam-player` on the Pi.
-2. Camera output in 1080i50 (production format; `dp20=2`): does the stream
-   stay at 50 fps (on the FR7, 1080i output caps it at 25)?
+2. The output keys at 50 Hz: `dp20` `0` 720p, `1` 1080p, `2` 1080i;
+   `dp21` SDI level A (`0`) or B.
