@@ -13,7 +13,7 @@ through MediaMTX):
 | Lens | built-in 20× | E-mount, tested with FE PZ 28-135 mm F4 G OSS (power zoom) | built-in 20× |
 | Osmira driver | `panasonic_aw` (+ declarative `panasonic_aw_http`) | `sony_cgi` | `canon_wvhttp` |
 | Protocol sheet | `docs/drivers/Panasonic_AW-HUE150.md` | `docs/drivers/Sony_ILME-FR7.md` | `docs/drivers/Canon_CR-N300.md` |
-| Measured | 2026-11-28 → 2026-11-30 | 2026-12-01 (camera in the dark) | 2026-12-09 (on a desk, straight on the laptop) |
+| Measured | 2026-11-28 → 2026-11-30 | 2026-12-01 (camera in the dark) | 2026-12-09, 2026-12-19 (on a desk, straight on the laptop) |
 
 ## 1. Picture latency
 
@@ -39,8 +39,8 @@ method B, nor the FR7 with method A (see §5).
 
 | | UE150 | FR7 | CR-N300 |
 |---|---|---|---|
-| Best stream | SRT H.265 1080p50, 16–24 Mb/s | RTSP H.264 or H.265 Main 1080p50, 8–16 Mb/s | RTSP H.264 1080p50 20 Mb/s over UDP (only one tried) |
-| **Read directly from the camera** | not measured | **~200 ms** (B; 188–226) | **~440 ms** (A, laptop); ~750 ms command → picture (A′) |
+| Best stream | SRT H.265 1080p50, 16–24 Mb/s | RTSP H.264 or H.265 Main 1080p50, 8–16 Mb/s | SRT H.264 or H.265 1080p50, CBR, latency 20, **audio off** (firmware 1.8.0) |
+| **Read directly from the camera** | not measured | **~200 ms** (B; 188–226) | **~200 ms** in SRT without audio (A, laptop, firmware 1.8.0), ~340 ms with audio; ~390 ms command → picture (A′) |
 | **Through MediaMTX, SRT read (the path to the Pi)** | **~350 ms** (A; 340–365 over several sessions, up to 400) | **~267 ms** (B; 229–294) | not measured |
 | Camera's MJPEG preview | ~200 ms (A) | not measured | not measured |
 
@@ -92,6 +92,23 @@ CR-N300 — methods A and A′, read directly on the laptop
 | RTSP H.264 1080p50 20 Mb/s, TCP, stabilizer off, shutter 1/50 | 625 ms | ~900 ms |
 | **RTSP H.264 1080p50 20 Mb/s, UDP**, stabilizer off, shutter 1/50 | **440 ms** | **725–766 ms** |
 
+2026-12-19 (`2026-12-19-canon-cr-n300-video.md`), RTSP over UDP, stabilizer
+off, shutter 1/100; the same setting measured twice gave 445 then 390 ms:
+
+| Stream | Head → picture (A) | Command → picture (A′) |
+|---|---|---|
+| H.264 1080p50 VBR 20 Mb/s, I every 1 s (as found) | 390–445 ms | 690–725 ms |
+| H.264 1080p50 VBR 20 Mb/s, ALL-I | 435 ms | 740 ms |
+| H.264 1080p50 VBR 20 Mb/s, I every 0.5 s | 410 ms | 715 ms |
+| H.265 Main 1080p50 VBR 20 Mb/s | 415 ms | 685 ms |
+| H.264 1080p50 CBR 6 Mb/s | 400 ms | 685 ms |
+| Sub stream H.264 640×360 25 fps | 640 ms | 910 ms |
+| **Firmware 1.8.0, SRT H.264 or H.265 CBR 20 Mb/s, latency 20** | **340–345 ms** | **525–545 ms** |
+| Firmware 1.8.0, RTSP H.264 UDP CBR 20 Mb/s | 410 ms | 605 ms |
+| **Firmware 1.8.0, SRT H.264, audio off** | **200 ms** | **385–400 ms** |
+| Firmware 1.8.0, RTSP H.264 UDP, audio off | 215 ms | 420 ms |
+| Firmware 1.8.0, **SRT H.265, audio off** (any bit rate, I interval, 720p/1080p, ABR on or off) | **195–225 ms** | 390–420 ms |
+
 FR7 through MediaMTX: `2026-12-01-fr7-srt-h264-via-mediamtx.md`. On the Pi,
 add the decoder: ~40 ms in H.264, ~5 ms in HEVC (ADR 0020).
 
@@ -99,9 +116,10 @@ add the decoder: ~40 ms in H.264, ~5 ms in HEVC (ADR 0020).
 
 - **Frame rate is the setting that matters**: 25 → 50 fps saves ~110 ms
   (FR7) to ~200 ms (UE150). Encoders count their delay in frames.
-- Bit rate, picture size and I-frame mode change nothing measurable.
+- Bit rate, picture size and I-frame mode change nothing measurable (CR-N300:
+  ALL-I included).
 - Codec: H.265 ~50 ms better than H.264 on the UE150; no difference on the
-  FR7.
+  FR7 nor on the CR-N300.
 - MediaMTX + SRT 20 ms add ~50–60 ms (FR7, direct vs MediaMTX). A source
   that MediaMTX **pulls in SRT** needs `?latency=20` in its URL, or the
   chain gets ~130 ms slower.
@@ -111,6 +129,9 @@ add the decoder: ~40 ms in H.264, ~5 ms in HEVC (ADR 0020).
   (it moves late, then jumps) and its **auto slow shutter** repeats frames
   in a dim room: turn both off for remote driving. RTSP over TCP adds
   ~180 ms against UDP on the reader's side.
+- CR-N300: the **audio of the stream** delays the picture by ~135–170 ms
+  (the camera keeps them in step): turn it off, Osmira plays no audio.
+  Whether audio was on in the UE150 and FR7 measurements was not checked.
 - On every camera, most of the delay is **inside the camera**; the 150–200 ms goal
   is only reached by the FR7 read directly, before the Pi.
 
@@ -118,12 +139,12 @@ add the decoder: ~40 ms in H.264, ~5 ms in HEVC (ADR 0020).
 
 | | UE150 | FR7 | CR-N300 |
 |---|---|---|---|
-| SRT | listener or caller, **H.264 or H.265** | listener or caller, **H.264 only** (fixed by Sony) | listener or caller, H.264 or H.265 (off by default; not tested) |
-| RTSP | yes (not tested) | H.264 or H.265, `rtsp://…/media/video1`, TCP | H.264 or H.265, `rtsp://…:554/rtpstream/config1` (main), Digest; tested in H.264, UDP faster than TCP |
+| SRT | listener or caller, **H.264 or H.265** | listener or caller, **H.264 only** (fixed by Sony) | since firmware 1.2.0 (tested on 1.8.0): listener or caller, H.264 Main or H.265, **CBR only**, latency ≥ 20 ms; absent from 1.1.1 |
+| RTSP | yes (not tested) | H.264 or H.265, `rtsp://…/media/video1`, TCP | H.264 or H.265, `rtsp://…:554/rtpstream/config1` (main), Digest; tested in H.264 and H.265, UDP faster than TCP |
 | NDI | NDI HX2 (not tested) | NDI\|HX2, H.264/H.265, licence included (not tested) | NDI\|HX (off; forces H.264; not tested) |
-| 50 fps stream | yes, in SRT H.265 at 16–24 Mb/s | only when the camera output is **1080p** (output in 1080i caps the stream at 25 fps); this also changes the SDI/HDMI output | yes, 1080p50 at the factory frame frequency 50 Hz (4K not at 50) |
-| Change settings by CGI | yes, SRT stream stopped first, `POST` | yes, `GET`, live (picture back in a few seconds) | settings API not found yet (web page only) |
-| Fits the Pi player (HEVC 8-bit or H.264, ADR 0020) | yes, SRT H.265 directly | yes: SRT H.264 directly (since 2026-12-01, ~35 ms more decoding than HEVC, at most one H.264 1080p50 per Pi 4 next to 3 HEVC), or RTSP H.265 **Main** pulled by MediaMTX and served in SRT (default H.265 profile is Main 10, to change) | yes in H.264; H.265 to try (stream setting) |
+| 50 fps stream | yes, in SRT H.265 at 16–24 Mb/s | only when the camera output is **1080p** (output in 1080i caps the stream at 25 fps); this also changes the SDI/HDMI output | yes, 1080p50 at the factory frame frequency 50 Hz (4K not at 50), **also with the output in 1080i50** (stream unchanged, 2026-12-19) |
+| Change settings by CGI | yes, SRT stream stopped first, `POST` | yes, `GET`, live (picture back in a few seconds) | yes, `POST /admin/config` of the web app (not documented), live, Digest administrator |
+| Fits the Pi player (HEVC 8-bit or H.264, ADR 0020) | yes, SRT H.265 directly | yes: SRT H.264 directly (since 2026-12-01, ~35 ms more decoding than HEVC, at most one H.264 1080p50 per Pi 4 next to 3 HEVC), or RTSP H.265 **Main** pulled by MediaMTX and served in SRT (default H.265 profile is Main 10, to change) | yes, SRT H.265 Main or H.264 directly (firmware ≥ 1.2.0) |
 
 ## 3. Control protocol
 
@@ -137,7 +158,7 @@ add the decoder: ~40 ms in H.264, ~5 ms in HEVC (ADR 0020).
 | Keep-alive | no (one connection per command) | yes | yes |
 | Command answer, while driving | 24–53 ms from the PC; Pi median 34 ms | 13–100 ms from the PC (most 40–50) | 18–43 ms from the laptop (direct cable) |
 | Commands in a burst | — | slows down: median 120 ms, up to 336 ms | not measured |
-| Mechanical start after the command | ~75 ms | not measured | ~250–290 ms (±60 ms: positions refresh every ~100–120 ms) |
+| Mechanical start after the command | ~75 ms | not measured | ~250–290 ms on firmware 1.1.1, **~125–145 ms on 1.8.0** (±60 ms: positions refresh every ~100–120 ms) |
 | Acceleration ramp | ~200 ms | not measured (`RampCurve` setting 1–9, at 8) | `pan.ramp`/`tilt.ramp` 0–2 (1); 0 saves ~25 ms |
 | Stop → head still | 75–160 ms | < 700 ms (only one coarse reading) | within the next position refresh (~120 ms) |
 | **Stops by itself without commands (watchdog)** | not measured | **no** (kept moving 9 s) | **no** (kept moving 7 s; also after its session was closed) |
