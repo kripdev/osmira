@@ -117,8 +117,9 @@ image settings for the measurements, main stream CBR 20 Mb/s:
   frame during the moves), same latency. The camera can feed the
   production in 1080i and Osmira in 1080p50 at the same time. Output put
   back to 1080p (`dp20=1`) afterwards; the change needed no restart.
-- Left on the camera at the end: SRT on (listener 5100, latency 20 ms),
-  main stream CBR 20 Mb/s H.264; image settings back to factory.
+- Left on the camera at the end: SRT on (listener 5100, latency 20 ms,
+  **no audio**, § Audio), main stream CBR 20 Mb/s H.264; RTSP audio on;
+  image settings back to factory.
 
 ## Audio delays the picture by ~135–170 ms
 
@@ -143,7 +144,7 @@ it off, same session, firmware 1.8.0, SRT latency 20 ms, H.264 CBR 20 Mb/s:
   (~200 ms, method B, read directly).
 - Osmira plays no audio (the player decodes video only): **turn the audio
   of the stream off** on a CR-N300 driven through Osmira.
-- Both audio settings were put back on after the test.
+- After the test: SRT audio left **off** (user's choice), RTSP audio back on.
 
 ## Outcome
 
