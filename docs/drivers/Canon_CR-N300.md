@@ -2,7 +2,8 @@
 
 Driver: `modules/osmiracam/src/osmiracam/control/drivers/canon_wvhttp.py`
 (`control.driver = "canon_wvhttp"`). Tested on a CR-N300, firmware **1.1.1**,
-WebView protocol **5.0.0**, on 2026-12-09, after a factory reset (50 Hz).
+WebView protocol **5.0.0**, on 2026-12-09, after a factory reset (50 Hz);
+firmware 1.8.0 since 2026-12-19 (same protocol, same commands).
 Measurements: `docs/mesures/2026-12-09-canon-cr-n300.md`.
 Comparison with the other models: `docs/mesures/camera-comparison.md`.
 
@@ -82,7 +83,7 @@ exit, loss of the gamepad or of the controlled camera is the only safety.
 | Streams | 3 (main, sub 1, sub 2), H.264 or **H.265** (not with NDI\|HX or RTMP on; not with ALL-I) |
 | Factory main stream | H.264 High 1920×1080 50 fps, 20 Mb/s (read VBR on 2026-12-19), I frame every 1 s, AAC audio |
 | RTSP | `rtsp://<user>:<pass>@<camera>:554/rtpstream/config1` (main; `config2`, `config3` the sub streams), Digest; **UDP noticeably faster than TCP** (§ measurements) |
-| SRT | described by the settings guide (caller or listener, latency, stream ID, AES), **absent from firmware 1.1.1** |
+| SRT | since firmware 1.2.0 (absent from 1.1.1): listener (port 5100) or caller, latency ≥ 20 ms, stream ID, AES; **needs CBR**; keys `ij00`… (`/admin/config`); ~65 ms faster than RTSP/UDP |
 | Also | NDI\|HX (off), RTMP (off), RTP multicast, HDMI/SDI output |
 | JPEG snapshot | `GET /-wvhttp-01-/image.cgi` (guest allowed) |
 

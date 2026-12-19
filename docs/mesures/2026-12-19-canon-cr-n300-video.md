@@ -52,7 +52,7 @@ Every stream change below was taken live: `reboot=0`, picture back in a
 few seconds. The camera read `dc08-0=1` before the session, so its main
 stream was **VBR** 20 Mb/s, not CBR as written on 2026-12-09.
 
-## SRT: not in firmware 1.1.1
+## SRT: not in firmware 1.1.1 (added by 1.2.0, § Firmware 1.8.0)
 
 The settings guide describes SRT (caller or listener, latency, stream ID,
 AES), but this firmware has none of it: the web app has no SRT setting
@@ -76,6 +76,43 @@ Main stream 1920×1080 50 fps unless noted, RTSP over UDP.
 In brackets: correlation of the cross-correlation. Mechanical start after
 the command: 230–285 ms (median per line), as on 2026-12-09.
 
+## Firmware 1.8.0: SRT
+
+The user then updated the camera to firmware **1.8.0** (latest on
+canon.jp, 2026-10-15; SRT came with 1.2.0). Settings were kept by the
+update. The web app moved to `/pages/` (new bundle) but still uses
+`/admin/config` with the same keys; SRT keys:
+
+| Key | Setting | Notes |
+|---|---|---|
+| `ij00` | SRT on | `1` needs the main stream in **CBR** (`dc08-0=0`), else `C005 illegal combination` |
+| `ij20` | mode | `1` listener (default), else caller (`ij21` address, `ij22` port) |
+| `ij23` | listening port | default 5100 |
+| `ij25` | SRT latency, ms | 20 minimum (10 is out of range); default 250 |
+| `ij26`, `ij27`, `ij38` | stream ID, encryption algorithm (`0` off), passphrase | |
+| `ij29` | adaptive bit rate | `0` off |
+| `ij40`, `ij41`, `ij42` | connect at start, reconnect after a break, delay | |
+
+SRT on, listener, latency 20 ms: the stream is H.264 **Main** (High over
+RTSP) or H.265 Main 1080p50, read with
+`srt://<camera>:5100?mode=caller&latency=20000`. Same method as above,
+image settings for the measurements, main stream CBR 20 Mb/s:
+
+| Stream (firmware 1.8.0) | Mechanical start | Head → picture (A) | Command → picture (A′) |
+|---|---|---|---|
+| **SRT H.264** CBR 20 Mb/s | 132 ms | **345 ms** (0.90) | **540 ms** (0.95) |
+| Same, repeated | 124 ms | 340 ms (0.91) | 525 ms (0.95) |
+| **SRT H.265** CBR 20 Mb/s | 131 ms | 345 ms (0.90) | 545 ms (0.95) |
+| RTSP H.264 over UDP, CBR 20 Mb/s (same session) | 147 ms | 410 ms (0.86) | 605 ms (0.94) |
+
+- **SRT is ~65 ms faster than RTSP over UDP** (340–345 against 410 ms),
+  in H.264 as in H.265.
+- **The head starts sooner on 1.8.0**: 125–145 ms after the command
+  against 230–290 ms on 1.1.1, so the command → picture goes down to
+  ~530 ms in SRT (725–766 ms in RTSP/UDP on 1.1.1).
+- Left on the camera at the end: SRT on (listener 5100, latency 20 ms),
+  main stream CBR 20 Mb/s H.264; image settings back to factory.
+
 ## Outcome
 
 - **No stream setting shortens the picture**: codec, I-frame interval
@@ -95,7 +132,8 @@ the command: 230–285 ms (median per line), as on 2026-12-09.
 
 ## Still to try
 
-1. A newer firmware, if it brings SRT: SRT direct, then pulled by MediaMTX.
-2. The whole Osmira path: MediaMTX pulling the RTSP (UDP), then
-   `osmiracam-window` on the laptop or `osmiracam-player` on the Pi; the
-   Core accepts only SRT sources, so the camera needs a media server.
+1. SRT through MediaMTX (pulled with `?latency=20`), then the whole Osmira
+   path: the camera as an SRT source of the Core, `osmiracam-window` on the
+   laptop or `osmiracam-player` on the Pi.
+2. Camera output in 1080i50 (production format; `dp20=2`): does the stream
+   stay at 50 fps (on the FR7, 1080i output caps it at 25)?

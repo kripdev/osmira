@@ -39,8 +39,8 @@ method B, nor the FR7 with method A (see §5).
 
 | | UE150 | FR7 | CR-N300 |
 |---|---|---|---|
-| Best stream | SRT H.265 1080p50, 16–24 Mb/s | RTSP H.264 or H.265 Main 1080p50, 8–16 Mb/s | RTSP H.264 or H.265 1080p50 over UDP (no setting changes the delay) |
-| **Read directly from the camera** | not measured | **~200 ms** (B; 188–226) | **~390–445 ms** (A, laptop); ~690–750 ms command → picture (A′) |
+| Best stream | SRT H.265 1080p50, 16–24 Mb/s | RTSP H.264 or H.265 Main 1080p50, 8–16 Mb/s | SRT H.264 or H.265 1080p50, CBR, latency 20 (firmware 1.8.0) |
+| **Read directly from the camera** | not measured | **~200 ms** (B; 188–226) | **~345 ms** in SRT (A, laptop, firmware 1.8.0); ~530 ms command → picture (A′); RTSP/UDP 390–445 ms |
 | **Through MediaMTX, SRT read (the path to the Pi)** | **~350 ms** (A; 340–365 over several sessions, up to 400) | **~267 ms** (B; 229–294) | not measured |
 | Camera's MJPEG preview | ~200 ms (A) | not measured | not measured |
 
@@ -103,6 +103,8 @@ off, shutter 1/100; the same setting measured twice gave 445 then 390 ms:
 | H.265 Main 1080p50 VBR 20 Mb/s | 415 ms | 685 ms |
 | H.264 1080p50 CBR 6 Mb/s | 400 ms | 685 ms |
 | Sub stream H.264 640×360 25 fps | 640 ms | 910 ms |
+| **Firmware 1.8.0, SRT H.264 or H.265 CBR 20 Mb/s, latency 20** | **340–345 ms** | **525–545 ms** |
+| Firmware 1.8.0, RTSP H.264 UDP CBR 20 Mb/s | 410 ms | 605 ms |
 
 FR7 through MediaMTX: `2026-12-01-fr7-srt-h264-via-mediamtx.md`. On the Pi,
 add the decoder: ~40 ms in H.264, ~5 ms in HEVC (ADR 0020).
@@ -131,12 +133,12 @@ add the decoder: ~40 ms in H.264, ~5 ms in HEVC (ADR 0020).
 
 | | UE150 | FR7 | CR-N300 |
 |---|---|---|---|
-| SRT | listener or caller, **H.264 or H.265** | listener or caller, **H.264 only** (fixed by Sony) | **not in firmware 1.1.1** (described by the settings guide, absent from the camera) |
+| SRT | listener or caller, **H.264 or H.265** | listener or caller, **H.264 only** (fixed by Sony) | since firmware 1.2.0 (tested on 1.8.0): listener or caller, H.264 Main or H.265, **CBR only**, latency ≥ 20 ms; absent from 1.1.1 |
 | RTSP | yes (not tested) | H.264 or H.265, `rtsp://…/media/video1`, TCP | H.264 or H.265, `rtsp://…:554/rtpstream/config1` (main), Digest; tested in H.264 and H.265, UDP faster than TCP |
 | NDI | NDI HX2 (not tested) | NDI\|HX2, H.264/H.265, licence included (not tested) | NDI\|HX (off; forces H.264; not tested) |
 | 50 fps stream | yes, in SRT H.265 at 16–24 Mb/s | only when the camera output is **1080p** (output in 1080i caps the stream at 25 fps); this also changes the SDI/HDMI output | yes, 1080p50 at the factory frame frequency 50 Hz (4K not at 50) |
 | Change settings by CGI | yes, SRT stream stopped first, `POST` | yes, `GET`, live (picture back in a few seconds) | yes, `POST /admin/config` of the web app (not documented), live, Digest administrator |
-| Fits the Pi player (HEVC 8-bit or H.264, ADR 0020) | yes, SRT H.265 directly | yes: SRT H.264 directly (since 2026-12-01, ~35 ms more decoding than HEVC, at most one H.264 1080p50 per Pi 4 next to 3 HEVC), or RTSP H.265 **Main** pulled by MediaMTX and served in SRT (default H.265 profile is Main 10, to change) | yes, H.264 or H.265 Main, but only through MediaMTX pulling the RTSP (no SRT) |
+| Fits the Pi player (HEVC 8-bit or H.264, ADR 0020) | yes, SRT H.265 directly | yes: SRT H.264 directly (since 2026-12-01, ~35 ms more decoding than HEVC, at most one H.264 1080p50 per Pi 4 next to 3 HEVC), or RTSP H.265 **Main** pulled by MediaMTX and served in SRT (default H.265 profile is Main 10, to change) | yes, SRT H.265 Main or H.264 directly (firmware ≥ 1.2.0) |
 
 ## 3. Control protocol
 
@@ -150,7 +152,7 @@ add the decoder: ~40 ms in H.264, ~5 ms in HEVC (ADR 0020).
 | Keep-alive | no (one connection per command) | yes | yes |
 | Command answer, while driving | 24–53 ms from the PC; Pi median 34 ms | 13–100 ms from the PC (most 40–50) | 18–43 ms from the laptop (direct cable) |
 | Commands in a burst | — | slows down: median 120 ms, up to 336 ms | not measured |
-| Mechanical start after the command | ~75 ms | not measured | ~250–290 ms (±60 ms: positions refresh every ~100–120 ms) |
+| Mechanical start after the command | ~75 ms | not measured | ~250–290 ms on firmware 1.1.1, **~125–145 ms on 1.8.0** (±60 ms: positions refresh every ~100–120 ms) |
 | Acceleration ramp | ~200 ms | not measured (`RampCurve` setting 1–9, at 8) | `pan.ramp`/`tilt.ramp` 0–2 (1); 0 saves ~25 ms |
 | Stop → head still | 75–160 ms | < 700 ms (only one coarse reading) | within the next position refresh (~120 ms) |
 | **Stops by itself without commands (watchdog)** | not measured | **no** (kept moving 9 s) | **no** (kept moving 7 s; also after its session was closed) |
