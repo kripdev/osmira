@@ -5,8 +5,10 @@ import asyncio
 import json
 import os
 import signal
+import subprocess
 import sys
 import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -17,6 +19,7 @@ from conftest import core_config, until
 from osmiracam import player_conf
 from osmiracam.config import InstanceConfig
 from osmiracam.desktop import conf as engine_conf
+from osmiracam.desktop import overlay
 from osmiracam.desktop.engine import Engine, stream_url
 from osmiracam.desktop.http import EngineServer
 from osmiracam.player_client import PlayerClient
@@ -52,17 +55,22 @@ class Running:
         self.thread = threading.Thread(target=self.engine.run, args=(self.stop,), daemon=True)
         self.thread.start()
 
-    def commands(self, socket_name: str = "output1.sock") -> list[list]:
+    def lines(self) -> list[dict]:
+        """The commands the fake mpv logged; the last line may be still half
+        written (a long osd-overlay one): left for the next read."""
         if not self.log.exists():
             return []
-        lines = [json.loads(line) for line in self.log.read_text().splitlines()]
-        return [line["command"] for line in lines if line["socket"] == socket_name]
+        text = self.log.read_text()
+        return [json.loads(line) for line in text[: text.rfind("\n") + 1].splitlines()]
+
+    def commands(self, socket_name: str = "output1.sock") -> list[list]:
+        return [line["command"] for line in self.lines() if line["socket"] == socket_name]
 
     def loads(self, socket_name: str = "output1.sock") -> list[str]:
         return [c[1] for c in self.commands(socket_name) if c[0] == "loadfile"]
 
     def pids(self) -> set[int]:
-        return {json.loads(line)["pid"] for line in self.log.read_text().splitlines()}
+        return {line["pid"] for line in self.lines()}
 
     def close(self) -> None:
         self.stop.set()
@@ -214,7 +222,7 @@ async def test_an_input_without_url_shows_nothing(make):
 
     entry = cams(await run.player.status())[1]
     assert entry["state"] == "disabled" and not entry["signal"]
-    assert run.commands()[-1] == ["stop"]
+    assert [c for c in run.commands() if c[0] != "osd-overlay"][-1] == ["stop"]
 
 
 async def test_an_input_that_fails_is_tried_again(make):
@@ -276,3 +284,118 @@ async def test_a_window_that_goes_ends_the_engine(make):
 
     await until(lambda: not run.thread.is_alive(), timeout=3.0)
     assert run.engine.window_gone is not None and run.engine.window_gone[0] == 1
+
+
+# --- overlays ------------------------------------------------------------------------
+
+
+def test_overlay_tally_umd_and_no_signal():
+    off = overlay.render("off", "CAM 1", False, 0.30, "DejaVu Sans")
+    pgm = overlay.render("pgm", "CAM 1", False, 0.30, "DejaVu Sans")
+    pvw = overlay.render("pvw", "", True, 0.30, "DejaVu Sans")
+
+    assert "&H0000E0&" not in off and "&H00B000&" not in off
+    assert "&HB2&" in off  # UMD strip at 30 % opacity
+    assert "CAM 1" in off and "NO SIGNAL" not in off
+    assert pgm.count("&H0000E0&") == 5  # four border sides and the UMD strip
+    assert pvw.count("&H00B000&") == 5 and "NO SIGNAL" in pvw
+    assert "CAM" not in pvw
+
+
+def test_overlay_text_is_shown_as_typed():
+    events = overlay.render("off", "A{\\b0}B\nC", False, 0.3, "DejaVu Sans")
+    assert "A\\{\\\u2060b0\\}B C" in events
+    assert "\n" not in events.splitlines()[-1]
+
+
+def overlays(run: Running, socket_name: str = "output1.sock") -> list[str]:
+    return [c[3] for c in run.commands(socket_name) if c[0] == "osd-overlay"]
+
+
+async def test_overlays_follow_tally_label_and_signal(make):
+    run = make(conf_text([(URL.format("a"), "A"), (URL.format("freeze"), "B")]))
+    await streaming(run, 1)
+    await until(lambda: overlays(run) and "NO SIGNAL" not in overlays(run)[-1])
+
+    await run.player.set_tally(1, "pgm")
+    await run.player.set_label(1, "PLATEAU")
+    await run.player.set_tally(2, "pvw")  # not on screen: nothing redrawn
+
+    last = overlays(run)[-1]
+    assert "&H0000E0&" in last and "PLATEAU" in last and "&H00B000&" not in last
+    count = len(overlays(run))
+    await asyncio.sleep(0.2)
+    assert len(overlays(run)) == count  # unchanged: not sent again
+
+    await run.player.select(2)  # its picture freezes: NO SIGNAL, in its tally
+    await until(lambda: "NO SIGNAL" in overlays(run)[-1])
+    assert "&H00B000&" in overlays(run)[-1] and "B" in overlays(run)[-1]
+
+
+async def test_an_input_without_url_shows_no_signal(make):
+    run = make(conf_text([("", "EMPTY")]))
+    await until(lambda: overlays(run) and "NO SIGNAL" in overlays(run)[-1])
+    assert "EMPTY" in overlays(run)[-1]
+
+
+def test_reads_the_overlay_settings(tmp_path: Path):
+    path = tmp_path / "c.conf"
+    path.write_text(
+        conf_text([("", "A")], umd_off_alpha="0.5", font="Cantarell", quit_parent_on_close="1")
+    )
+    conf = engine_conf.read(path)
+    assert (conf.umd_off_alpha, conf.font, conf.quit_parent_on_close) == (0.5, "Cantarell", True)
+    path.write_text(conf_text([("", "A")], quit_parent_on_close="True"))
+    assert engine_conf.read(path).quit_parent_on_close
+    path.write_text(conf_text([("", "A")]))
+    conf = engine_conf.read(path)
+    assert (conf.umd_off_alpha, conf.font, conf.quit_parent_on_close) == (
+        0.3,
+        "DejaVu Sans",
+        False,
+    )
+
+
+# --- a closed window, engine started as a program --------------------------------------
+
+PARENT = """
+import signal, subprocess, sys, time
+child = subprocess.Popen([sys.executable, "-m", "osmiracam.desktop.main", sys.argv[1]])
+def stop(*_):
+    open(sys.argv[2], "w").write("SIGINT")
+    child.send_signal(signal.SIGINT)
+signal.signal(signal.SIGINT, stop)
+code = child.wait()
+open(sys.argv[3], "w").write(str(code))
+"""
+
+
+def closed_window(tmp_path: Path, **general: str) -> tuple[str, str]:
+    """Start the engine under a parent process, close its window: what the
+    parent received, and the engine's exit code."""
+    log = tmp_path / "mpv.log"
+    os.environ["FAKE_MPV_LOG"] = str(log)
+    conf = tmp_path / "c.conf"
+    conf.write_text(conf_text([(URL.format("a"), "A")], **general))
+    parent = tmp_path / "parent.py"
+    parent.write_text(PARENT)
+    got, code = tmp_path / "got", tmp_path / "code"
+    process = subprocess.Popen([sys.executable, str(parent), str(conf), str(got), str(code)])
+    try:
+        deadline = time.monotonic() + 5
+        while not (log.exists() and "loadfile" in log.read_text()):
+            assert time.monotonic() < deadline
+            time.sleep(0.02)
+        os.kill(json.loads(log.read_text().splitlines()[0])["pid"], signal.SIGTERM)
+        process.wait(10)
+    finally:
+        process.kill()
+    return (got.read_text() if got.exists() else ""), code.read_text()
+
+
+def test_a_closed_window_stops_the_parent_when_asked(tmp_path: Path):
+    assert closed_window(tmp_path, quit_parent_on_close="1") == ("SIGINT", "0")
+
+
+def test_a_closed_window_only_ends_the_engine_by_default(tmp_path: Path):
+    assert closed_window(tmp_path) == ("", "3")

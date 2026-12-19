@@ -1,6 +1,10 @@
 """osmiracam-window <osmiracam-player.conf>: started by the OsmiraCam
 instance in place of osmiracam-player ([osmiracam.player] binary), or by
-hand for a test. Ctrl+C or SIGTERM closes the windows and exits."""
+hand for a test. Ctrl+C or SIGTERM closes the windows and exits.
+
+A window closed by the user ends the engine (code 3: the agent starts it
+again), or, with quit_parent_on_close = 1, stops the agent: SIGINT to the
+parent process, which stops its cameras first then this engine (ADR 0026)."""
 
 import argparse
 import logging
@@ -22,6 +26,21 @@ log = logging.getLogger("osmiracam.desktop")
 # Exit code when a window went away by itself (closed, or mpv crashed): the
 # agent starts the engine again, as after a player crash.
 WINDOW_GONE = 3
+# With quit_parent_on_close: how long to wait for the parent to stop us.
+PARENT_STOP_TIMEOUT_S = 10.0
+
+
+def quit_parent(stop: threading.Event) -> bool:
+    """Ask the parent process (the agent) to stop, then wait until it stops
+    this engine. False when there is no parent to ask."""
+    parent = os.getppid()
+    if parent <= 1:
+        return False
+    log.info("window closed: stopping the parent process (pid %d)", parent)
+    os.kill(parent, signal.SIGINT)
+    if not stop.wait(PARENT_STOP_TIMEOUT_S):
+        log.warning("the parent process did not stop this engine")
+    return True
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -49,6 +68,8 @@ def main(argv: list[str] | None = None) -> int:
         log.info("HTTP API on %s:%d", conf.http_bind, server.server_address[1])
         engine.start()
         engine.run(stop)
+        if engine.window_gone is not None and conf.quit_parent_on_close and quit_parent(stop):
+            return 0
     except (MpvError, OSError) as exc:
         log.error("%s", exc)
         return 1

@@ -3,7 +3,8 @@ window per output.
 
 Only the inputs on screen are decoded: an output loads its input's stream
 when it switches to it (about one key frame interval). The others report
-"standby", which the instance shows at once (ADR 0034).
+"standby", which the instance shows at once (ADR 0034). The overlays (tally,
+UMD, NO SIGNAL) are sent to mpv only when they change.
 
 Threads: the HTTP server calls the public methods; mpv events go through a
 queue to `run()`, which also handles the timers (lost signal, reconnection).
@@ -21,6 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
+from osmiracam.desktop import overlay
 from osmiracam.desktop.conf import EngineConf, InputConf
 from osmiracam.desktop.mpv import Mpv, MpvError
 from osmiracam.player_conf import TALLY_VALUES
@@ -40,6 +42,7 @@ OBSERVED = (
     "video-bitrate",
     "hwdec-current",  # "vaapi"…, "no" when decoded by the CPU
 )
+OVERLAY_ID = 1
 # Best first: the state of an input shown on several outputs.
 STATE_ORDER = ("streaming", "connecting", "waiting")
 
@@ -82,6 +85,7 @@ class Output:
     stalled: bool = False
     last_switch_ms: float = 0.0
     title: str = ""
+    overlay: str | None = None  # ASS events sent to mpv, None before the first
 
 
 def stream_url(url: str, latency_ms: int) -> str:
@@ -194,6 +198,7 @@ class Engine:
             for out in self.outputs:
                 if out.selected == slot:
                     self._show_title(out)
+                    self._draw(out)
 
     def set_tally(self, slot: int, tally: str) -> None:
         self._check_slot(slot)
@@ -201,6 +206,9 @@ class Engine:
             raise ValueError("tally: off, pvw or pgm")
         with self._lock:
             self.inputs[slot - 1].conf.tally = tally
+            for out in self.outputs:
+                if out.selected == slot:
+                    self._draw(out)
 
     def status(self) -> dict[str, Any]:
         with self._lock:
@@ -321,6 +329,36 @@ class Engine:
         except MpvError as exc:
             log.warning("output %d: title: %s", out.number, exc)
 
+    def _no_signal(self, out: Output) -> bool:
+        """NO SIGNAL: no URL, picture lost, or nothing yet a while after a switch."""
+        if out.state in ("disabled", "waiting"):
+            return True
+        stall = self.conf.stall_timeout_ms / 1000
+        return out.state == "connecting" and self._clock() - out.load_t > stall
+
+    def _draw(self, out: Output) -> None:
+        """Send the output's overlays to mpv when they changed."""
+        if out.window is None:
+            return
+        conf = self.inputs[out.selected - 1].conf
+        events = overlay.render(
+            conf.tally, conf.label, self._no_signal(out), self.conf.umd_off_alpha, self.conf.font
+        )
+        if events == out.overlay:
+            return
+        try:
+            out.window.command(
+                "osd-overlay",
+                OVERLAY_ID,
+                "ass-events",
+                events,
+                overlay.RES_X,
+                overlay.RES_Y,
+            )
+            out.overlay = events
+        except MpvError as exc:
+            log.warning("output %d: overlay: %s", out.number, exc)
+
     def _on_event(self, out: Output, message: dict[str, Any]) -> None:
         event = message.get("event")
         item = self.inputs[out.selected - 1]
@@ -377,3 +415,4 @@ class Engine:
                 self._lost(out, "no stream")
             elif out.state == "waiting" and out.retry_at is not None and now >= out.retry_at:
                 self._load(out)
+            self._draw(out)

@@ -33,6 +33,13 @@ class EngineConf:
     # mpv / mpv_options in agent.toml).
     mpv: list[str] = field(default_factory=lambda: ["mpv"])
     mpv_options: list[str] = field(default_factory=list)
+    # Overlays, as osmiracam-player: opacity of the UMD strip when the tally is
+    # off, font of the texts.
+    umd_off_alpha: float = 0.30
+    font: str = "DejaVu Sans"
+    # A window closed by the user stops the agent (SIGINT to the parent
+    # process); otherwise the engine exits and the agent starts it again.
+    quit_parent_on_close: bool = False
 
 
 def read(path: Path) -> EngineConf:
@@ -46,6 +53,10 @@ def read(path: Path) -> EngineConf:
         except ValueError:
             return default
 
+    try:
+        umd_off_alpha = float(general.get("umd_off_alpha", 0.30))
+    except ValueError:
+        umd_off_alpha = 0.30
     cameras = max(1, number(general, "cameras", 4))
     outputs = max(1, number(general, "outputs", 1))
     default_latency = number(general, "srt_latency_ms", 20)
@@ -75,4 +86,9 @@ def read(path: Path) -> EngineConf:
         reconnect_ms=number(general, "reconnect_ms", 2000),
         mpv=shlex.split(general.get("mpv", "mpv")) or ["mpv"],
         mpv_options=shlex.split(general.get("mpv_options", "")),
+        umd_off_alpha=min(1.0, max(0.0, umd_off_alpha)),
+        font=general.get("font", "DejaVu Sans") or "DejaVu Sans",
+        # "1", or "True" from `= true` in agent.toml.
+        quit_parent_on_close=general.get("quit_parent_on_close", "0").strip().lower()
+        in ("1", "true", "yes"),
     )
