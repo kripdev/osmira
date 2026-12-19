@@ -161,34 +161,7 @@ install_system_files() {
 }
 
 # Sets key = "value" in a TOML table ("" = top level), keeping comments.
-set_toml() {
-    python3 - "$SETTINGS" "$1" "$2" "$3" <<'PY'
-import re, sys
-path, table, key, value = sys.argv[1:]
-lines = open(path, encoding="utf-8").read().splitlines()
-line = f'{key} = "' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
-header = re.compile(r"^\s*\[")
-start = 0
-if table:
-    for i, text in enumerate(lines):
-        if text.strip() == f"[{table}]":
-            start = i + 1
-            break
-    else:
-        lines += ["", f"[{table}]", line]
-        start = None
-if start is not None:
-    end = next((i for i in range(start, len(lines)) if header.match(lines[i])), len(lines))
-    wanted = re.compile(rf"^\s*#?\s*{re.escape(key)}\s*=")
-    for i in range(start, end):
-        if wanted.match(lines[i]):
-            lines[i] = line
-            break
-    else:
-        lines.insert(end, line)
-open(path, "w", encoding="utf-8").write("\n".join(lines) + "\n")
-PY
-}
+set_toml() { python3 "$HERE/set_toml.py" "$SETTINGS" "$@"; }
 
 # agent.toml and the state are only written at the first install.
 install_data() {

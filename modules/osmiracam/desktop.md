@@ -31,6 +31,19 @@ server). Tests: `tests/test_desktop_engine.py` with a fake mpv
   through VAAPI when the GPU has it (Intel, AMD).
 - The node reaches MediaMTX (or the senders) and the cameras it drives.
 
+## Install
+
+For the desktop user, no root (details in
+[agent/linux/README.md](../../agent/linux/README.md)):
+
+```
+agent/linux/install-user.sh install --core-url http://10.7.1.211:8000 --label "Laptop 1"
+osmira-agent
+```
+
+It writes the settings below in `~/.config/osmira/agent.toml` at the first
+install. To run the agent from the repository instead, see "Start by hand".
+
 ## Settings (`agent.toml`)
 
 ```toml

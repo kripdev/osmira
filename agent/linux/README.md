@@ -77,3 +77,35 @@ sudo agent/linux/install.sh uninstall      # /etc/osmira and /var/lib/osmira are
 - CI: job `linux-service` runs `test-service.sh` on `ubuntu-latest` with the
   mediamtx module (install, runs as `osmira`, SIGTERM stop, restart after a
   kill, update, uninstall). The Pi with OsmiraCam is checked on the bench.
+
+## On a Linux desktop, for one user (no root)
+
+Decision: [ADR 0034](../../docs/decisions/0034-osmiracam-window-engine.md).
+A computer with a desktop (tested on Debian 13, X11) becomes an OsmiraCam
+node: pictures in mpv windows (`osmiracam-window`,
+[desktop.md](../../modules/osmiracam/desktop.md)). No service: the agent is
+started by hand in the desktop session, and closing a window stops it.
+
+Needs: [uv](https://docs.astral.sh/uv/), Debian's `python3` (and
+`python3-dev`, `gcc` for the gamepad library), `mpv` (`sudo apt install mpv`).
+As the desktop user, not root:
+
+```bash
+agent/linux/install-user.sh install --core-url http://10.7.1.211:8000 --label "Laptop 1"
+osmira-agent        # in the desktop session; Ctrl+C or close a window to stop
+agent/linux/install-user.sh update       # agent stopped first
+agent/linux/install-user.sh uninstall    # settings and state are kept
+```
+
+| Path | Content | Update | Uninstall |
+|---|---|---|---|
+| `~/.local/share/osmira/venv` | the agent and OsmiraCam, copied exactly from `uv.lock` | rebuilt | removed |
+| `~/.local/bin/osmira-agent` | launcher: the agent on the settings below | rewritten | removed |
+| `~/.config/osmira/agent.toml` | settings (this user only), with `quit_parent_on_close = "1"` | kept | **kept** |
+| `~/.local/state/osmira` | `node_id`, stored configuration, instances, `logs/agent.log` | kept | **kept** |
+
+`agent.toml` is only written at the first install (`--core-url`, `--label`,
+`--mpv`): an existing one is kept as it is. The gamepad LED rule (udev) is
+not installed: it needs root, the LEDs simply stay as they are. CI: job
+`linux-user` runs `test-user.sh` on `ubuntu-latest` (fake mpv, temporary
+home).
