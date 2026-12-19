@@ -39,8 +39,8 @@ method B, nor the FR7 with method A (see §5).
 
 | | UE150 | FR7 | CR-N300 |
 |---|---|---|---|
-| Best stream | SRT H.265 1080p50, 16–24 Mb/s | RTSP H.264 or H.265 Main 1080p50, 8–16 Mb/s | SRT H.264 or H.265 1080p50, CBR, latency 20 (firmware 1.8.0) |
-| **Read directly from the camera** | not measured | **~200 ms** (B; 188–226) | **~345 ms** in SRT (A, laptop, firmware 1.8.0); ~530 ms command → picture (A′); RTSP/UDP 390–445 ms |
+| Best stream | SRT H.265 1080p50, 16–24 Mb/s | RTSP H.264 or H.265 Main 1080p50, 8–16 Mb/s | SRT H.264 or H.265 1080p50, CBR, latency 20, **audio off** (firmware 1.8.0) |
+| **Read directly from the camera** | not measured | **~200 ms** (B; 188–226) | **~200 ms** in SRT without audio (A, laptop, firmware 1.8.0), ~340 ms with audio; ~390 ms command → picture (A′) |
 | **Through MediaMTX, SRT read (the path to the Pi)** | **~350 ms** (A; 340–365 over several sessions, up to 400) | **~267 ms** (B; 229–294) | not measured |
 | Camera's MJPEG preview | ~200 ms (A) | not measured | not measured |
 
@@ -105,6 +105,8 @@ off, shutter 1/100; the same setting measured twice gave 445 then 390 ms:
 | Sub stream H.264 640×360 25 fps | 640 ms | 910 ms |
 | **Firmware 1.8.0, SRT H.264 or H.265 CBR 20 Mb/s, latency 20** | **340–345 ms** | **525–545 ms** |
 | Firmware 1.8.0, RTSP H.264 UDP CBR 20 Mb/s | 410 ms | 605 ms |
+| **Firmware 1.8.0, SRT H.264, audio off** | **200 ms** | **385–400 ms** |
+| Firmware 1.8.0, RTSP H.264 UDP, audio off | 215 ms | 420 ms |
 
 FR7 through MediaMTX: `2026-12-01-fr7-srt-h264-via-mediamtx.md`. On the Pi,
 add the decoder: ~40 ms in H.264, ~5 ms in HEVC (ADR 0020).
@@ -126,6 +128,9 @@ add the decoder: ~40 ms in H.264, ~5 ms in HEVC (ADR 0020).
   (it moves late, then jumps) and its **auto slow shutter** repeats frames
   in a dim room: turn both off for remote driving. RTSP over TCP adds
   ~180 ms against UDP on the reader's side.
+- CR-N300: the **audio of the stream** delays the picture by ~135–170 ms
+  (the camera keeps them in step): turn it off, Osmira plays no audio.
+  Whether audio was on in the UE150 and FR7 measurements was not checked.
 - On every camera, most of the delay is **inside the camera**; the 150–200 ms goal
   is only reached by the FR7 read directly, before the Pi.
 

@@ -120,9 +120,36 @@ image settings for the measurements, main stream CBR 20 Mb/s:
 - Left on the camera at the end: SRT on (listener 5100, latency 20 ms),
   main stream CBR 20 Mb/s H.264; image settings back to factory.
 
+## Audio delays the picture by ~135–170 ms
+
+All the measurements above ran with the audio of the stream on (factory:
+AAC in the SRT stream, `ij10=1`; AAC track in RTSP, `ig20-0=1`). Turning
+it off, same session, firmware 1.8.0, SRT latency 20 ms, H.264 CBR 20 Mb/s:
+
+| Stream | Audio | Head → picture (A) | Command → picture (A′) |
+|---|---|---|---|
+| SRT | **off** (`ij10=0`) | **200 ms** (0.91) | **385 ms** (0.96) |
+| SRT | off, repeated | 200 ms (0.90) | 400 ms (0.96) |
+| SRT | on | 335 ms (0.89) | 530 ms (0.95) |
+| RTSP over UDP | on | 385 ms (0.78) | 580 ms (0.86) |
+| RTSP over UDP | **off** (`ig20-0=0`) | **215 ms** (0.77) | 420 ms (0.78) |
+
+- **The audio costs ~135 ms in SRT and ~170 ms in RTSP.** Over RTSP the
+  audio is a separate RTP stream that the reader ignores (`-an`), so the
+  delay is **in the camera**: it holds the picture back to keep it in
+  step with the audio.
+- Without audio, SRT gives **~200 ms from head motion to the picture** and
+  ~390 ms from the command: the best camera of the bench with the FR7
+  (~200 ms, method B, read directly).
+- Osmira plays no audio (the player decodes video only): **turn the audio
+  of the stream off** on a CR-N300 driven through Osmira.
+- Both audio settings were put back on after the test.
+
 ## Outcome
 
-- **No stream setting shortens the picture**: codec, I-frame interval
+- **Turning the audio off saves ~135–170 ms** (§ Audio): ~200 ms head →
+  picture in SRT. It is the only setting that matters, with SRT.
+- **No video setting shortens the picture**: codec, I-frame interval
   (ALL-I included) and bit rate all land within 390–445 ms, and the same
   setting measured twice gave 445 then 390 ms. The ~400 ms are inside the
   camera, before the stream.
