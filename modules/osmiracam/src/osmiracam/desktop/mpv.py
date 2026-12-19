@@ -19,12 +19,13 @@ from typing import Any
 log = logging.getLogger(__name__)
 
 # Options found on the bench of 2026-12-17 (ADR 0034): lowest latency, no
-# audio, hardware decoding when the GPU has it, the window stays open
-# without a stream.
+# audio, hardware decoding when the GPU has it (VA-API first: auto-safe tries
+# CUDA before and logs a libcuda error on a machine without it), the window
+# stays open without a stream.
 BASE_OPTIONS = [
     "--profile=low-latency",
     "--untimed",
-    "--hwdec=auto-safe",
+    "--hwdec=vaapi,auto-safe",
     "--no-audio",
     "--cache=no",
     "--demuxer-lavf-analyzeduration=0.1",
