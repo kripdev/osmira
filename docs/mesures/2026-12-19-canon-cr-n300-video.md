@@ -162,12 +162,17 @@ one setting changed at a time:
 | 1280×720 50 fps | 210 ms (0.91) | 400 ms (0.96) |
 | Noise reduction manual 0 (factory: auto) | 205 ms (0.89) | 395 ms (0.96) |
 | Reader decoding on one thread (`-threads 1`) | 215 ms (0.90) | 420 ms (0.95) |
+| Adaptive bit rate on (`ij29=1`), two series | 215 ms (0.91, 0.90) | 405–410 ms (0.96, 0.94) |
+| Adaptive bit rate off again (same session) | 220 ms (0.91) | 405 ms (0.96) |
 
 - Everything lands in **195–225 ms**: bit rate, I-frame interval, picture
-  size and noise reduction change nothing measurable. The reader's
+  size, noise reduction and adaptive bit rate change nothing measurable. The reader's
   decoder holds nothing back either (one thread = default). The ~200 ms
   are the camera's own pipeline; the 150–200 ms goal is only reachable
   with the Pi's decoder and display adding very little.
+- **Adaptive bit rate costs nothing** on a clean link (direct cable, no
+  loss): same latency on or off. How it behaves when the network degrades
+  (lower bit rate, more delay?) was not tested; left off.
 - With SRT on, the main stream cannot go above ~20 Mb/s (`C005 illegal
   combination` with `ij00`/`ij27` at 40 Mb/s; the `pt=9` check alone does
   not catch it).
