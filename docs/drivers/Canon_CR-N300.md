@@ -36,12 +36,13 @@ of *Remote Camera Control Application*, *Multi-Camera Orchestration* and
 | Action | Parameters | Range, notes |
 |---|---|---|
 | Pan | `pan=left\|right\|stop`, `pan.speed.dir=<v>` | v in **1/100 degree per second**, 20–10000 (0.2–100 °/s), exact (10000 measured 101 °/s, 3000 29.7 °/s); a higher value is cut to 10000 |
+| Pan position | `pan=<p>` | absolute, in 1/100 degree (−17000…17000); `pan=0` puts the head back (used after the latency trials, 2026-12-19) |
 | Tilt | `tilt=up\|down\|stop`, `tilt.speed.dir=<v>` | same units, 20–10000 |
 | Zoom | `zoom=tele\|wide\|stop`, `zoom.speed.dir=<v>` | 0–15 (0 still moves, slowly) |
 | Focus speed | `focus.action=near\|far\|stop`, `focus.speed=<v>` | 0–2; **also works in autofocus**: the lens moves, the camera stays in auto and focuses again |
 | Focus mode | `focus=auto\|manual` | also `focus.action=one_shot` (one-shot AF) |
 | Preset recall | `p=<n>` | 1–100; moves at the speed stored with the preset (`p.<n>.pan.speed`…); `p.ptzspeed` is taken but changed nothing measurable (~1.4 s back from 30° in every case) |
-| Preset store | — | not found in the web app: the driver does not store presets |
+| Preset store | `/-wvhttp-01-/preset/set?…` | found in the web app on 2026-12-19, not tried (presets are never written during tests); the driver does not store presets |
 | Stop everything | `pan=stop&tilt=stop&zoom=stop&focus.action=stop` | one request |
 | Image | `is=off\|on1\|on2` (stabilizer), `shooting=fullauto\|manual\|scene`, `exp=auto\|av\|tv\|manual`, `me.shutter`… | used for the measurements only, not by the driver |
 | Ramps | `pan.ramp`, `tilt.ramp` 0–2 (default 1) | 0 saves ~25 ms at the start, no more |
@@ -79,9 +80,9 @@ exit, loss of the gamepad or of the controlled camera is the only safety.
 | Item | Value |
 |---|---|
 | Streams | 3 (main, sub 1, sub 2), H.264 or **H.265** (not with NDI\|HX or RTMP on; not with ALL-I) |
-| Factory main stream | H.264 High 1920×1080 50 fps, CBR 20 Mb/s, AAC audio |
+| Factory main stream | H.264 High 1920×1080 50 fps, 20 Mb/s (read VBR on 2026-12-19), I frame every 1 s, AAC audio |
 | RTSP | `rtsp://<user>:<pass>@<camera>:554/rtpstream/config1` (main; `config2`, `config3` the sub streams), Digest; **UDP noticeably faster than TCP** (§ measurements) |
-| SRT | off by default; caller or listener, latency, stream ID, AES 128/192/256 |
+| SRT | described by the settings guide (caller or listener, latency, stream ID, AES), **absent from firmware 1.1.1** |
 | Also | NDI\|HX (off), RTMP (off), RTP multicast, HDMI/SDI output |
 | JPEG snapshot | `GET /-wvhttp-01-/image.cgi` (guest allowed) |
 
@@ -89,6 +90,17 @@ Factory image settings to change for remote driving: **auto slow shutter**
 (on: in a dim room the shutter goes to 1/40 and every other frame of the
 50 fps stream is a repeat) and the **image stabilizer** (`is=on1`: it holds
 the picture at the start of a pan, which comes late then jumps).
+
+Stream settings through the web app's API (`/admin/config`, Digest,
+administrator; not documented, read in the web app on 2026-12-19): read
+with `GET /admin/config?lg=ja&el=<key>,…`, save with
+`POST lg=ja&pt=4&em=2&<key>=<value>&…` then `POST lg=ja&pt=5&em=2`
+(`pt=9` checks a value without applying it). Keys of a stream end in `-0`
+(main), `-1`, `-2`: `dc02` codec (1 H.264, 2 H.265), `dc07` I-frame
+interval (0 ALL-I, 5, 10 tenths of a second), `dc08` CBR 0 / VBR 1,
+`dc09` kb/s, `dc22` size, `dc06` frame rate (7 = 50 fps). Stream changes
+are taken live. No stream setting changes the latency
+(`docs/mesures/2026-12-19-canon-cr-n300-video.md`).
 
 ## 6. Factory reset (settings guide p. 103)
 
