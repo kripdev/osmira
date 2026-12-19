@@ -117,9 +117,9 @@ image settings for the measurements, main stream CBR 20 Mb/s:
   frame during the moves), same latency. The camera can feed the
   production in 1080i and Osmira in 1080p50 at the same time. Output put
   back to 1080p (`dp20=1`) afterwards; the change needed no restart.
-- Left on the camera at the end: SRT on (listener 5100, latency 20 ms,
-  **no audio**, § Audio), main stream CBR 20 Mb/s H.264; RTSP audio on;
-  image settings back to factory.
+- Left on the camera at the end (after all the tests below): SRT on
+  (listener 5100, latency 20 ms, **no audio**), main stream **H.265** CBR
+  20 Mb/s, I every 1 s; RTSP audio on; image settings back to factory.
 
 ## Audio delays the picture by ~135–170 ms
 
@@ -146,10 +146,44 @@ it off, same session, firmware 1.8.0, SRT latency 20 ms, H.264 CBR 20 Mb/s:
   of the stream off** on a CR-N300 driven through Osmira.
 - After the test: SRT audio left **off** (user's choice), RTSP audio back on.
 
+## SRT H.265 without audio: no setting goes below ~200 ms
+
+H.265 is the target format (HEVC decoder of the Pi, ADR 0020). SRT
+listener, latency 20 ms, no audio, image settings for the measurements;
+one setting changed at a time:
+
+| H.265 main stream | Head → picture (A) | Command → picture (A′) |
+|---|---|---|
+| 1080p50 CBR 20 Mb/s, I every 1 s | 220 ms (0.80) | 405 ms (0.88) |
+| Same, repeated (end of the series) | 215 ms (0.90) | 405 ms (0.93) |
+| CBR 10 Mb/s | 195 ms (0.87) | 390 ms (0.95) |
+| I every 0.5 s | 220 ms (0.90) | 410 ms (0.95) |
+| I every 2 s (new in firmware 1.7.0) | 225 ms (0.90) | 420 ms (0.94) |
+| 1280×720 50 fps | 210 ms (0.91) | 400 ms (0.96) |
+| Noise reduction manual 0 (factory: auto) | 205 ms (0.89) | 395 ms (0.96) |
+| Reader decoding on one thread (`-threads 1`) | 215 ms (0.90) | 420 ms (0.95) |
+
+- Everything lands in **195–225 ms**: bit rate, I-frame interval, picture
+  size and noise reduction change nothing measurable. The reader's
+  decoder holds nothing back either (one thread = default). The ~200 ms
+  are the camera's own pipeline; the 150–200 ms goal is only reachable
+  with the Pi's decoder and display adding very little.
+- With SRT on, the main stream cannot go above ~20 Mb/s (`C005 illegal
+  combination` with `ij00`/`ij27` at 40 Mb/s; the `pt=9` check alone does
+  not catch it).
+- **The SRT listener takes one reader at a time**: a second caller is
+  rejected (`Application-defined rejection reason`). A reader killed
+  without closing keeps the place for a few seconds. Several nodes need
+  MediaMTX in between (or the camera as caller to MediaMTX).
+- VAAPI decoding on the laptop failed at the start of this stream (FFmpeg
+  `hevc` hwaccel error); not a camera matter, not pursued.
+
 ## Outcome
 
 - **Turning the audio off saves ~135–170 ms** (§ Audio): ~200 ms head →
   picture in SRT. It is the only setting that matters, with SRT.
+- **SRT H.265 without audio: 195–225 ms whatever the video settings**
+  (§ SRT H.265); the SRT listener takes one reader only.
 - **No video setting shortens the picture**: codec, I-frame interval
   (ALL-I included) and bit rate all land within 390–445 ms, and the same
   setting measured twice gave 445 then 390 ms. The ~400 ms are inside the

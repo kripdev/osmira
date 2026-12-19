@@ -107,6 +107,7 @@ off, shutter 1/100; the same setting measured twice gave 445 then 390 ms:
 | Firmware 1.8.0, RTSP H.264 UDP CBR 20 Mb/s | 410 ms | 605 ms |
 | **Firmware 1.8.0, SRT H.264, audio off** | **200 ms** | **385–400 ms** |
 | Firmware 1.8.0, RTSP H.264 UDP, audio off | 215 ms | 420 ms |
+| Firmware 1.8.0, **SRT H.265, audio off** (any bit rate, I interval, 720p/1080p) | **195–225 ms** | 390–420 ms |
 
 FR7 through MediaMTX: `2026-12-01-fr7-srt-h264-via-mediamtx.md`. On the Pi,
 add the decoder: ~40 ms in H.264, ~5 ms in HEVC (ADR 0020).

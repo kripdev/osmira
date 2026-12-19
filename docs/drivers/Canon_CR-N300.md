@@ -83,7 +83,7 @@ exit, loss of the gamepad or of the controlled camera is the only safety.
 | Streams | 3 (main, sub 1, sub 2), H.264 or **H.265** (not with NDI\|HX or RTMP on; not with ALL-I) |
 | Factory main stream | H.264 High 1920×1080 50 fps, 20 Mb/s (read VBR on 2026-12-19), I frame every 1 s, AAC audio |
 | RTSP | `rtsp://<user>:<pass>@<camera>:554/rtpstream/config1` (main; `config2`, `config3` the sub streams), Digest; **UDP noticeably faster than TCP** (§ measurements) |
-| SRT | since firmware 1.2.0 (absent from 1.1.1): listener (port 5100) or caller, latency ≥ 20 ms, stream ID, AES; **needs CBR**; keys `ij00`… (`/admin/config`); ~65 ms faster than RTSP/UDP; **audio off** (`ij10=0`, RTSP `ig20-0=0`) saves another ~135 ms |
+| SRT | since firmware 1.2.0 (absent from 1.1.1): listener (port 5100) or caller, latency ≥ 20 ms, stream ID, AES; **needs CBR**; keys `ij00`… (`/admin/config`); ~65 ms faster than RTSP/UDP; **audio off** (`ij10=0`, RTSP `ig20-0=0`) saves another ~135 ms; **one reader at a time** on the listener; ≤ ~20 Mb/s with SRT on |
 | Also | NDI\|HX (off), RTMP (off), RTP multicast, HDMI/SDI output |
 | JPEG snapshot | `GET /-wvhttp-01-/image.cgi` (guest allowed) |
 
