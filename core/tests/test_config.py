@@ -221,3 +221,42 @@ def test_viewable_sources_are_not_limited_by_decoders(setup):
     config = instance_config(setup.get(CONFIG_URL).json())
 
     assert [c["id"] for c in config["sources"]] == ["cam1", "cam2", "cam3"]
+
+
+def set_min_latency(client, value):
+    body = {"label": "Cadreur 1", "node_id": "panelTest", "outputs": 1}
+    body["settings"] = {} if value is None else {"min_latency_ms": value}
+    return client.put("/api/instances/panelTest", json=body)
+
+
+def latencies(client) -> dict[str, int]:
+    config = instance_config(client.get(CONFIG_URL).json())
+    return {s["id"]: s["media"]["latency_ms"] for s in config["sources"]}
+
+
+def test_instance_minimum_latency_raises_its_sources(setup):
+    """Fragile link: each source of the instance uses at least the instance's
+    minimum; a source above it keeps its own."""
+    put_right(setup, 1, 1, decode=True, view=True)
+    put_right(setup, 2, 2, decode=True, view=True)
+    body = source(2)
+    del body["id"]
+    body["media"]["latency_ms"] = 500
+    setup.put("/api/sources/cam2", json=body)
+    before = version(setup)
+
+    assert set_min_latency(setup, 200).status_code == 200
+    assert latencies(setup) == {"cam1": 200, "cam2": 500}
+    assert version(setup) != before
+    assert setup.get("/api/instances/panelTest").json()["settings"] == {"min_latency_ms": 200}
+
+    assert set_min_latency(setup, None).status_code == 200
+    assert latencies(setup) == {"cam1": 20, "cam2": 500}
+    assert version(setup) == before  # no minimum: the same configuration as before
+    assert setup.get("/api/instances/panelTest").json()["settings"] == {}
+
+
+@pytest.mark.parametrize("settings", [{"min_latency_ms": -1}, {"min_latency_ms": 10_001}, {"x": 1}])
+def test_instance_minimum_latency_is_checked(setup, settings):
+    body = {"label": "Cadreur 1", "node_id": "panelTest", "outputs": 1, "settings": settings}
+    assert setup.put("/api/instances/panelTest", json=body).status_code == 422

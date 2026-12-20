@@ -430,3 +430,20 @@ def test_umd_cells_follow_the_tally_out_of_band(client):
 
     client.post("/api/tally", json={"source_id": "cam1", "tally": "off"})
     assert 'class="os-tally-text' not in client.get("/sources/umd").text
+
+
+def test_instance_form_sets_the_minimum_srt_latency(client):
+    add_node(client)
+    client.post("/instances/new", data=INSTANCE_FORM)
+    page = client.get("/instances/panelTest").text
+    assert 'name="min_latency_ms" value=""' in page and "Minimum SRT latency" in page
+
+    client.post("/instances/panelTest", data={**INSTANCE_FORM, "min_latency_ms": "250"})
+    assert client.get("/api/instances/panelTest").json()["settings"] == {"min_latency_ms": 250}
+    assert 'name="min_latency_ms" value="250"' in client.get("/instances/panelTest").text
+
+    bad = client.post("/instances/panelTest", data={**INSTANCE_FORM, "min_latency_ms": "-5"})
+    assert bad.status_code == 422 and "min_latency_ms" in bad.text
+
+    client.post("/instances/panelTest", data={**INSTANCE_FORM, "min_latency_ms": ""})
+    assert client.get("/api/instances/panelTest").json()["settings"] == {}

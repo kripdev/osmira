@@ -44,6 +44,11 @@
         <div class="os-field__labelrow"><label for="outputs">Physical video outputs</label>{{ ui.help_button("outputs", "Physical video outputs", "Columns of this instance in the Routing grid; taken from the node's outputs.") }}</div>
         <input id="outputs" name="outputs" value="{{ form.outputs }}" type="number" min="1">
       </div>
+      <div class="os-field if-osmiracam">
+        <div class="os-field__labelrow"><label for="min_latency_ms">Minimum SRT latency (ms)</label>{{ ui.help_button("min_latency_ms", "Minimum SRT latency",
+          "For a fragile link (remote instance, packet loss): each source this instance reads uses at least this latency. Empty: the latency of each source.") }}</div>
+        <input id="min_latency_ms" name="min_latency_ms" value="{{ form.min_latency_ms }}" type="number" min="0" max="10000">
+      </div>
       <label class="os-check os-field--wide"><input type="checkbox" name="enabled" value="true" {% if form.enabled %}checked{% endif %}>
         <span>Enabled</span>{{ ui.help_button("enabled", "Enabled", "A disabled instance is not sent to its node.") }}</label>
     </div>

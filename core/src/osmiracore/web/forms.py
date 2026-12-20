@@ -247,6 +247,8 @@ class InstanceForm(BaseModel):
     gamepad_output: str = "1"
     # osmirabars: the address the nodes reach it at (listener patterns).
     host: str = ""
+    # osmiracam: minimum SRT latency of its sources ("" = none).
+    min_latency_ms: str = ""
 
     @classmethod
     def from_instance(
@@ -262,6 +264,7 @@ class InstanceForm(BaseModel):
             profile_id=(control.profile_id or "") if control else "",
             gamepad_output=str(control.output) if control else "1",
             host=(instance.settings or {}).get("host") or "",
+            min_latency_ms=_text((instance.settings or {}).get("min_latency_ms")),
         )
 
     @property
@@ -291,6 +294,8 @@ class InstanceForm(BaseModel):
         if self.makes_patterns:
             body["outputs"] = 0
             body["settings"] = {"host": self.host.strip() or None}
+        elif self.module == "osmiracam":
+            body["settings"] = {"min_latency_ms": self.min_latency_ms.strip() or None}
         return body
 
 
