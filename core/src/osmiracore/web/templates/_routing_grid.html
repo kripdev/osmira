@@ -23,7 +23,8 @@
     keeps its size, the grid never moves. -#}
 {%- macro media(m) -%}
   {%- if m -%}<span class="os-route__media" aria-hidden="true">
-    {%- if m.latency_ms is not none %}<span>{{ m.latency_ms }} ms</span>{% endif -%}
+    {%- if m.latency_ms is not none %}<span>{{ m.latency_ms }} ms</span>
+    {%- elif m.requested_latency_ms is not none %}<span class="os-route__media-requested">≥{{ m.requested_latency_ms }} ms</span>{% endif -%}
     {%- if m.codec %}<span>{{ m.codec|upper }}</span>{% endif -%}
   </span>{%- endif -%}
 {%- endmacro -%}
@@ -92,7 +93,7 @@
             {% set node_start = not loop.first and loop.previtem.node_id != dest.node_id %}
             {% set m = dest.media.get(source.source_id) %}
             {% set what = source.label ~ " → " ~ dest.instance_id ~ " out " ~ dest.output ~ ": " ~ STATE_TEXT[state] %}
-            {%- if m %}{% set what = what ~ (" · SRT latency " ~ m.latency_ms ~ " ms" if m.latency_ms is not none else "") ~ (" · " ~ m.codec|upper if m.codec else "") %}{% endif %}
+            {%- if m %}{% set what = what ~ (" · SRT latency " ~ m.latency_ms ~ " ms" if m.latency_ms is not none else (" · SRT latency requested " ~ m.requested_latency_ms ~ " ms, not negotiated" if m.requested_latency_ms is not none else "")) ~ (" · " ~ m.codec|upper if m.codec else "") %}{% endif %}
             <td{% if node_start %} class="os-routing__node-start"{% endif %}>
               {% if state not in ("forbidden", "disabled") %}
                 <button class="os-route os-route--{{ state }}" title="{{ what }}" aria-label="{{ what }}"

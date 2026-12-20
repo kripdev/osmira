@@ -49,6 +49,13 @@ def right_to_out(right: Right) -> RightOut:
     )
 
 
+def srt_latency(instance: Instance, source: Source) -> int:
+    """SRT latency the instance asks for this source: the source's own, or the
+    instance's minimum when it is larger (fragile link)."""
+    minimum = int((instance.settings or {}).get("min_latency_ms") or 0)
+    return max(source.media_latency_ms, minimum)
+
+
 def list_instances(session: Session, receiving_only: bool = False) -> list[Instance]:
     """All instances, or only those that receive sources (no MediaMTX)."""
     query = select(Instance).order_by(func.lower(Instance.label))

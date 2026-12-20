@@ -621,6 +621,9 @@ class CellMedia(StrictModel):
 
     latency_ms: int | None = None  # SRT latency negotiated with the sender
     codec: str | None = None  # "hevc", "h264" as the engine reports it
+    # SRT latency the instance asks for (source's or instance's minimum):
+    # shown, paler, when the engine reports no negotiated one (desktop engine).
+    requested_latency_ms: int | None = None
 
 
 class MatrixDestination(StrictModel):

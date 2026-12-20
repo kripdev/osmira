@@ -136,8 +136,6 @@ def build_instance_config(session: Session, instance_id: str) -> InstanceConfig:
     settings, with a content version. Disabled sources (ADR 0031) are left
     out; their ids are listed so that an output choosing one shows nothing."""
     instance = instances.get_instance(session, instance_id)
-    # Minimum SRT latency of the instance (fragile link): the larger one wins.
-    min_latency = int((instance.settings or {}).get("min_latency_ms") or 0)
     rows = session.execute(
         select(Right, Source)
         .join(Source, Source.id == Right.source_id)
@@ -154,7 +152,7 @@ def build_instance_config(session: Session, instance_id: str) -> InstanceConfig:
             media=ConfigMedia(
                 srt_url=source.media_srt_url,
                 type=source.media_type,
-                latency_ms=max(source.media_latency_ms, min_latency),
+                latency_ms=instances.srt_latency(instance, source),
                 codec=source.media_codec,
             ),
             control=_control(session, source) if right.control else None,
