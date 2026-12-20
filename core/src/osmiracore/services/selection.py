@@ -80,6 +80,15 @@ def cell_state(
     return "idle"
 
 
+def _cell_media(instance: Instance, source: Source, reported: CellMedia | None) -> CellMedia:
+    """What the instance reports for a decoded cell; without a negotiated SRT
+    latency (desktop engine), the latency it asks for, shown paler."""
+    cell = reported.model_copy() if reported else CellMedia()
+    if cell.latency_ms is None:
+        cell.requested_latency_ms = instances.srt_latency(instance, source)
+    return cell
+
+
 # Cells whose source the instance receives: they show its latency and codec.
 DECODED_CELLS = ("shown", "ready", "no_signal")
 
@@ -97,14 +106,14 @@ def build_matrix(
     per online instance, the sources it decodes and their state
     (services.status.decoded_sources); `online_nodes`: ids of the nodes
     currently online; `media`: per online instance, the SRT latency and codec
-    it receives (services.status.decoded_media), kept for the decoded cells.
+    it receives (services.status.decoded_media), kept for the decoded cells
+    (with the requested latency when no negotiated one is reported).
 
     Destinations are grouped by node: online nodes first, then by node label;
     in a node, by instance label."""
-    sources = [
-        MatrixSource(source_id=c.id, label=c.label, enabled=c.enabled)
-        for c in session.scalars(select(Source).order_by(func.lower(Source.label)))
-    ]
+    rows = list(session.scalars(select(Source).order_by(func.lower(Source.label))))
+    by_id = {c.id: c for c in rows}
+    sources = [MatrixSource(source_id=c.id, label=c.label, enabled=c.enabled) for c in rows]
     destinations: list[MatrixDestination] = []
     node_by_id = {n.id: n for n in session.scalars(select(Node))}
     up = online_nodes or set()
@@ -146,9 +155,9 @@ def build_matrix(
             }
             instance_media = (media or {}).get(instance.id, {})
             cell_media = {
-                source_id: instance_media[source_id]
+                source_id: _cell_media(instance, by_id[source_id], instance_media.get(source_id))
                 for source_id, state in cells.items()
-                if state in DECODED_CELLS and source_id in instance_media
+                if state in DECODED_CELLS
             }
             destinations.append(
                 MatrixDestination(

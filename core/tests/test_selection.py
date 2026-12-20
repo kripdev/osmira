@@ -226,15 +226,27 @@ def test_decoded_cells_carry_latency_and_codec(setup):
     )
 
     dest = setup.get("/api/matrix").json()["destinations"][0]
+    # Without a negotiated latency (desktop engine), the requested one.
     assert dest["media"] == {
-        "cam1": {"latency_ms": 120, "codec": "hevc"},
-        "cam2": {"latency_ms": None, "codec": "h264"},
+        "cam1": {"latency_ms": 120, "codec": "hevc", "requested_latency_ms": None},
+        "cam2": {"latency_ms": None, "codec": "h264", "requested_latency_ms": 20},
+        "cam3": {"latency_ms": None, "codec": None, "requested_latency_ms": 20},
     }
 
     grid = setup.get("/routing/grid").text
     assert "<span>120 ms</span><span>HEVC</span></span>" in grid
-    assert '<span class="os-route__media" aria-hidden="true"><span>H264</span></span>' in grid
+    assert '<span class="os-route__media-requested">≥20 ms</span><span>H264</span>' in grid
+    assert "SRT latency requested 20 ms, not negotiated · H264" in grid
     assert "SRT latency 120 ms · HEVC" in grid  # in the title too
+
+
+def test_requested_latency_follows_the_instance_minimum(setup):
+    body = {"label": "Cadreur 1", "node_id": "panelTest", "outputs": 2}
+    setup.put("/api/instances/panelTest", json={**body, "settings": {"min_latency_ms": 300}})
+    report(setup, "cam1", {"cam1": "streaming"})
+
+    media = setup.get("/api/matrix").json()["destinations"][0]["media"]
+    assert media == {"cam1": {"latency_ms": None, "codec": None, "requested_latency_ms": 300}}
 
 
 def cells(client, output: int = 1) -> dict[str, str]:
