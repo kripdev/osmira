@@ -147,8 +147,10 @@ the node's (`409`); moving an instance (`node_id`) checks its outputs on the
 new node. A disabled instance (`enabled: false`) is not sent
 to its node. Reading adds `settings` (without secrets).
 
-An `osmiracam` instance needs a `node_id`, `outputs` ≥ 1 (default 1) and no
-`settings`. A `mediamtx` instance (MediaMTX server, read by the Core) has no
+An `osmiracam` instance needs a `node_id` and `outputs` ≥ 1 (default 1).
+Its only setting, `min_latency_ms` (0 to 10000, absent: none), is a
+minimum SRT latency for a fragile link: in its configuration each source
+gets the larger of its own `latency_ms` and this minimum. A `mediamtx` instance (MediaMTX server, read by the Core) has no
 `node_id` for now, no outputs, no rights, and its `settings`: see
 [Media servers](#media-servers-and-srt-statistics-adr-0010).
 

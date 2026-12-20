@@ -272,6 +272,14 @@ class NodeOut(NodeUpdate):
 Module = Literal["osmiracam", "mediamtx", "osmirabars"]
 
 
+class OsmiracamSettings(StrictModel):
+    """Settings of an osmiracam instance."""
+
+    # For a fragile link (remote instance, packet loss): every source this
+    # instance reads uses at least this SRT latency. None: each source's own.
+    min_latency_ms: Annotated[int, Field(ge=0, le=10_000)] | None = None
+
+
 class OsmirabarsSettings(StrictModel):
     """Settings of an osmirabars instance (test patterns, ADR 0029)."""
 
@@ -309,8 +317,8 @@ class InstanceUpdate(StrictModel):
     outputs: Annotated[int, Field(ge=0)] | None = None
     # A disabled instance is not sent to its node (nor read by the Core).
     enabled: bool = True
-    # Settings of the module: none for osmiracam, MediaMtxSettings for
-    # mediamtx, OsmirabarsSettings for osmirabars.
+    # Settings of the module: OsmiracamSettings for osmiracam,
+    # MediaMtxSettings for mediamtx, OsmirabarsSettings for osmirabars.
     settings: dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="after")
@@ -329,8 +337,8 @@ class InstanceUpdate(StrictModel):
                 self.outputs = 1
             elif self.outputs < 1:
                 raise ValueError("outputs: an osmiracam instance uses at least 1")
-            if self.settings:
-                raise ValueError("an osmiracam instance takes no settings")
+            checked = _checked(OsmiracamSettings, self.settings)
+            self.settings = checked.model_dump(exclude_none=True)
         else:
             if self.outputs:
                 raise ValueError("outputs: a mediamtx instance has none")

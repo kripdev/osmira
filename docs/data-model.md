@@ -117,7 +117,7 @@ cadreur" in the interface) on a node, or the MediaMTX server `mtx` (module
 | `node_id` | text or empty | `panelTest` | the node that runs it; empty: an instance the Core reaches itself (only `mediamtx`) |
 | `outputs` | integer | `1` | video outputs it uses (destinations of the matrix), taken from the node's: ≥ 1 for `osmiracam`, 0 for `mediamtx` |
 | `enabled` | boolean | `true` | a disabled instance is not sent to its node (nor read by the Core) |
-| `settings` | JSON | | settings of the module: none for `osmiracam`; see below for `mediamtx` |
+| `settings` | JSON | | settings of the module: `min_latency_ms` for `osmiracam` (minimum SRT latency of its sources, fragile link); see below for `mediamtx` |
 
 The sum of the `outputs` of the instances of a node must fit in the node's
 `outputs`; moving an instance to another node checks its outputs there
