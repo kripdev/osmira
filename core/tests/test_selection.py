@@ -104,7 +104,7 @@ def test_removing_an_output_clears_its_selection(setup):
 
 
 # Output state of an instance that is offline (or never seen).
-NOTHING_REPORTED = {"connected": None, "screen": None, "reason": None, "shown": None}
+NOTHING_REPORTED = {"connected": None, "screen": None, "reason": None, "shown": None, "media": {}}
 
 
 IDLE_123 = {"cam1": "idle", "cam2": "idle", "cam3": "idle"}
@@ -198,6 +198,43 @@ def report(client, shown: str | None, decoded: dict[str, str], output: int = 1):
     }
     sent = node_status("panelTest", body)
     assert client.post("/api/nodes/panelTest/status", json=sent).status_code == 204
+
+
+def test_decoded_cells_carry_latency_and_codec(setup):
+    """Shown and ready cells say what the instance receives: negotiated SRT
+    latency and codec. Nothing for a cell the instance does not decode."""
+    body = {
+        "agent_version": "0.1.0",
+        "player": {
+            "running": True,
+            "sources": [
+                {
+                    "source_id": "cam1",
+                    "state": "streaming",
+                    "codec": "hevc",
+                    "srt": {"latency_ms": 120},
+                },
+                {"source_id": "cam2", "state": "streaming", "codec": "h264"},  # no SRT figures
+                {"source_id": "cam3", "state": "waiting"},  # nothing known yet
+            ],
+            "outputs": [{"output": 1, "connected": True, "shown_source": "cam1"}],
+        },
+    }
+    assert (
+        setup.post("/api/nodes/panelTest/status", json=node_status("panelTest", body)).status_code
+        == 204
+    )
+
+    dest = setup.get("/api/matrix").json()["destinations"][0]
+    assert dest["media"] == {
+        "cam1": {"latency_ms": 120, "codec": "hevc"},
+        "cam2": {"latency_ms": None, "codec": "h264"},
+    }
+
+    grid = setup.get("/routing/grid").text
+    assert "<span>120 ms</span><span>HEVC</span></span>" in grid
+    assert '<span class="os-route__media" aria-hidden="true"><span>H264</span></span>' in grid
+    assert "SRT latency 120 ms · HEVC" in grid  # in the title too
 
 
 def cells(client, output: int = 1) -> dict[str, str]:

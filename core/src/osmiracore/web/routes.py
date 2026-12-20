@@ -78,7 +78,8 @@ def _matrix(session: SessionDep, settings: SettingsDep) -> Matrix:
     outputs = heartbeat.output_states(session, settings.online_timeout_s)
     decoded = heartbeat.decoded_sources(session, settings.online_timeout_s)
     online_nodes = heartbeat.online_node_ids(session, settings.online_timeout_s)
-    return selection.build_matrix(session, online, outputs, decoded, online_nodes)
+    media = heartbeat.decoded_media(session, settings.online_timeout_s)
+    return selection.build_matrix(session, online, outputs, decoded, online_nodes, media)
 
 
 def _grid(

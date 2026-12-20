@@ -19,6 +19,14 @@
     window.x`: a value 0 is lost, hence `buttons==1` and `!detail`. While a click is sent, the polls wait (hx-sync on #grid), so an
     older grid cannot come back over the answer.
     Sources are rows, destinations (instance outputs) are columns. -#}
+{#- Latency and codec of a decoded cell, small and laid over it: the cell
+    keeps its size, the grid never moves. -#}
+{%- macro media(m) -%}
+  {%- if m -%}<span class="os-route__media" aria-hidden="true">
+    {%- if m.latency_ms is not none %}<span>{{ m.latency_ms }} ms</span>{% endif -%}
+    {%- if m.codec %}<span>{{ m.codec|upper }}</span>{% endif -%}
+  </span>{%- endif -%}
+{%- endmacro -%}
 {%- set ns = namespace(pending=false) -%}
 {%- for dest in matrix.destinations if dest.online and "pending" in dest.cells.values() -%}
   {%- set ns.pending = true -%}
@@ -82,14 +90,16 @@
           {% for dest in matrix.destinations %}
             {% set state = dest.cells.get(source.source_id, "forbidden") %}
             {% set node_start = not loop.first and loop.previtem.node_id != dest.node_id %}
+            {% set m = dest.media.get(source.source_id) %}
             {% set what = source.label ~ " → " ~ dest.instance_id ~ " out " ~ dest.output ~ ": " ~ STATE_TEXT[state] %}
+            {%- if m %}{% set what = what ~ (" · SRT latency " ~ m.latency_ms ~ " ms" if m.latency_ms is not none else "") ~ (" · " ~ m.codec|upper if m.codec else "") %}{% endif %}
             <td{% if node_start %} class="os-routing__node-start"{% endif %}>
               {% if state not in ("forbidden", "disabled") %}
                 <button class="os-route os-route--{{ state }}" title="{{ what }}" aria-label="{{ what }}"
                         hx-post="/routing/select" hx-target="#grid" hx-swap="outerHTML"
                         hx-trigger="pointerdown[buttons==1], click[!detail]" hx-sync="#grid:replace"
                         hx-vals='{"instance_id": "{{ dest.instance_id }}", "output": "{{ dest.output }}", "source_id": "{{ source.source_id }}"}'
-                        aria-pressed="{{ 'true' if state == 'shown' else 'false' }}"></button>
+                        aria-pressed="{{ 'true' if state == 'shown' else 'false' }}">{{ media(m) }}</button>
               {% else %}
                 <span class="os-route os-route--{{ state }}" title="{{ what }}" aria-label="{{ what }}"></span>
               {% endif %}

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from osmiracore.models import Instance, Node, Right, Selection, Source
 from osmiracore.schemas import (
+    CellMedia,
     CellState,
     Matrix,
     MatrixDestination,
@@ -79,18 +80,24 @@ def cell_state(
     return "idle"
 
 
+# Cells whose source the instance receives: they show its latency and codec.
+DECODED_CELLS = ("shown", "ready", "no_signal")
+
+
 def build_matrix(
     session: Session,
     online: set[str] | None = None,
     outputs: dict[tuple[str, int], PlayerOutput] | None = None,
     decoded: dict[str, dict[str, str | None]] | None = None,
     online_nodes: set[str] | None = None,
+    media: dict[str, dict[str, CellMedia]] | None = None,
 ) -> Matrix:
     """`online`: ids of the instances currently online; `outputs`: what they
     report for each output (see services.status.output_states); `decoded`:
     per online instance, the sources it decodes and their state
     (services.status.decoded_sources); `online_nodes`: ids of the nodes
-    currently online.
+    currently online; `media`: per online instance, the SRT latency and codec
+    it receives (services.status.decoded_media), kept for the decoded cells.
 
     Destinations are grouped by node: online nodes first, then by node label;
     in a node, by instance label."""
@@ -137,6 +144,12 @@ def build_matrix(
                 )
                 for s in sources
             }
+            instance_media = (media or {}).get(instance.id, {})
+            cell_media = {
+                source_id: instance_media[source_id]
+                for source_id, state in cells.items()
+                if state in DECODED_CELLS and source_id in instance_media
+            }
             destinations.append(
                 MatrixDestination(
                     instance_id=instance.id,
@@ -153,6 +166,7 @@ def build_matrix(
                     reason=state.reason if state else None,
                     shown=shown,
                     cells=cells,
+                    media=cell_media,
                 )
             )
     return Matrix(sources=sources, destinations=destinations)
