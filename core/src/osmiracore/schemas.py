@@ -608,6 +608,13 @@ class MatrixSource(StrictModel):
 CellState = Literal["shown", "pending", "ready", "no_signal", "idle", "forbidden", "disabled"]
 
 
+class CellMedia(StrictModel):
+    """What an online instance receives for one source it decodes."""
+
+    latency_ms: int | None = None  # SRT latency negotiated with the sender
+    codec: str | None = None  # "hevc", "h264" as the engine reports it
+
+
 class MatrixDestination(StrictModel):
     instance_id: str
     instance_label: str
@@ -628,6 +635,9 @@ class MatrixDestination(StrictModel):
     shown: str | None = None
     # source id -> state of the cell (every source of the matrix).
     cells: dict[str, CellState] = Field(default_factory=dict)
+    # source id -> what is received, for the decoded cells (shown, ready,
+    # no_signal) of an online instance; absent when nothing is known.
+    media: dict[str, CellMedia] = Field(default_factory=dict)
 
 
 class Matrix(StrictModel):

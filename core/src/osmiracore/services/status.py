@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from osmiracore.models import Instance, InstanceSample, Node, NodeMetric, NodeStatus, Source
 from osmiracore.schemas import (
+    CellMedia,
     InstanceReport,
     NodeStatusIn,
     NodeStatusOut,
@@ -265,6 +266,26 @@ def decoded_sources(
         for instance_id, report in instance_reports(session, timeout_s, now).items()
         if report.status.player.running
     }
+
+
+def decoded_media(
+    session: Session, timeout_s: float, now: float | None = None
+) -> dict[str, dict[str, CellMedia]]:
+    """Instance id -> {source id: negotiated SRT latency and codec} for what
+    each online instance decodes now; sources it knows nothing about yet are
+    left out."""
+    found: dict[str, dict[str, CellMedia]] = {}
+    for instance_id, report in instance_reports(session, timeout_s, now).items():
+        if not report.status.player.running:
+            continue
+        for s in report.status.player.sources:
+            latency = s.srt.latency_ms if s.srt else None
+            codec = s.codec or None
+            if latency is not None or codec is not None:
+                found.setdefault(instance_id, {})[s.source_id] = CellMedia(
+                    latency_ms=latency, codec=codec
+                )
+    return found
 
 
 def pattern_states(

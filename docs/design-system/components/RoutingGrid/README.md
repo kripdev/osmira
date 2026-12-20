@@ -12,7 +12,8 @@ Which source each instance output shows (the matrix, ADR 0009): sources in rows,
 - **Nodes**: columns grouped by node, online nodes first, then by node label; in a node, by instance label. The first column of each node after the first one gets `os-routing__node-start` (head and cells): a 4px border marks where a node starts.
 - **Row head**: source label (`os-routing__name`, the ID in `title`) followed by its tally dot (TallyBadge, compact form): red on program, green on preview, nothing otherwise. The label is a link (`a.os-routing__name`) to the source form, which goes back to Routing.
 - **Disabled source** (ADR 0031): the row gets `os-routing__row--disabled` (label in `text-muted`, still a link) with a `neutral` "Disabled" StatusBadge after it; its cells are `os-route--disabled` (flat `surface-2`), inert spans like `forbidden` ones, titled "Source disabled".
-- **Cells** (`os-route`): one color per state, no text; the state is in `title` and `aria-label`.
+- **Cells** (`os-route`): one color per state; the state is in `title` and `aria-label`.
+  - **Decoded cells** (`shown`, `ready`, `no_signal`) of an online instance carry `os-route__media`: two small mono lines, the SRT latency negotiated with the sender ("120 ms") and the codec received ("HEVC", "H264"). Laid over the cell (absolute), so the cell keeps its size and the grid never moves; `on-accent` on `shown`, `text-secondary` elsewhere. A line the instance does not report is left out (the desktop engine reports no SRT figures). The same values close the cell's `title`.
   - `os-route--shown`: on the output now. Solid `accent`: it is the selection, never red or green, so it is never read as tally.
   - `os-route--pending`: asked, not shown yet. Solid `warning`.
   - `os-route--ready`: decoded with signal, the switch is immediate. `success-bg`.
