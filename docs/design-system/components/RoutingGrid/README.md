@@ -4,7 +4,12 @@ Which source each instance output shows (the matrix, ADR 0009): sources in rows,
 
 - Cell borders are 2px `border-strong`: the grid must read at a glance.
 - `os-routing` table inside an `os-table__scroll` box; the source column stays on the left while the grid scrolls.
-- **Column head** (`os-routing__head`): status dot and instance label (`os-routing__id`, the ID in `title`), then `os-routing__meta` lines: "Out N", the screen ("HDMI-A-1 1920x1080@50"). Problems in `os-routing__meta--warning`: "No screen", "Showing cam2" when the output shows something else than the choice. No tally in the column head: it would sit next to the green online dot.
+- **Column head**, three rows, the corner cell spanning them:
+  - **node row** (`os-routing__node`, `surface-2`): the node's status dot and label, over all the columns of its instances; a link (`os-routing__head-link`) to its card on the Nodes page (`/nodes#node-<id>`, the card shows as `:target`).
+  - **instance row** (`os-routing__instance`): status dot and instance label over its outputs; the whole cell is a link to the instance form, which goes back to Routing. The ID in `title`.
+  - **output row** (`os-routing__head`): `os-routing__meta` lines: "Out N", the screen ("HDMI-A-1 1920x1080@50"). Problems in `os-routing__meta--warning`: "No screen".
+  - No tally in the column head: it would sit next to the green online dot.
+- **Nodes**: columns grouped by node, online nodes first, then by node label; in a node, by instance label. The first column of each node after the first one gets `os-routing__node-start` (head and cells): a 4px border marks where a node starts.
 - **Row head**: source label (`os-routing__name`, the ID in `title`) followed by its tally dot (TallyBadge, compact form): red on program, green on preview, nothing otherwise. The label is a link (`a.os-routing__name`) to the source form, which goes back to Routing.
 - **Disabled source** (ADR 0031): the row gets `os-routing__row--disabled` (label in `text-muted`, still a link) with a `neutral` "Disabled" StatusBadge after it; its cells are `os-route--disabled` (flat `surface-2`), inert spans like `forbidden` ones, titled "Source disabled".
 - **Cells** (`os-route`): one color per state, no text; the state is in `title` and `aria-label`.
@@ -17,4 +22,4 @@ Which source each instance output shows (the matrix, ADR 0009): sources in rows,
   - `os-route--disabled`: the source is disabled (ADR 0031). Flat `surface-2`, not a button; in the legend only while a source is disabled.
 - A legend (`os-routing__legend`) lists every state under the grid.
 - **Switching is immediate**: a press on a cell routes the source (on `pointerdown`, so a grid refresh between press and release cannot lose it). This is deliberate: OsmiraCam outputs are camera operators' monitors, not the program, so principle 4 (confirm what goes to air) does not apply. An output that really feeds the air will need a confirmation or a hold.
-- The grid refreshes in place (no reordering): rows by source, columns by instance then output.
+- The grid refreshes in place: rows by source, columns by node, instance then output (a node going offline moves its columns after the online ones).

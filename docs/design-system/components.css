@@ -131,6 +131,7 @@ a.os-table__name:hover{color:var(--accent-text)}
 .os-output--nosignal .os-output__source{color:var(--text-secondary)}
 
 .os-node{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-lg)}
+.os-node:target{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .os-node__head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3) var(--space-5);padding:12px var(--space-4)}
 .os-node__id{display:flex;align-items:center;gap:var(--space-2);min-width:180px}
 .os-node__name{font:600 14px/20px var(--font-sans)}
@@ -233,7 +234,12 @@ a.os-instance:focus-visible{outline:none;box-shadow:0 0 0 2px var(--bg-0),0 0 0 
 .os-routing td{padding:0;width:96px;height:1px}
 .os-routing tbody tr:hover th,.os-routing tbody tr:hover td{background:var(--surface-2)}
 .os-routing__head{display:flex;flex-direction:column;gap:2px}
-.os-routing__id{display:flex;align-items:center;gap:6px;font:500 12px/16px var(--font-sans);white-space:nowrap}
+.os-routing thead th.os-routing__node,.os-routing thead th.os-routing__instance{padding:0;vertical-align:middle}
+.os-routing thead th.os-routing__node{background:var(--surface-2)}
+.os-routing__head-link{display:flex;align-items:center;gap:6px;padding:var(--space-2) var(--space-3);color:var(--text-primary);font:500 12px/16px var(--font-sans);white-space:nowrap;text-decoration:none}
+.os-routing__node .os-routing__head-link{font-weight:600}
+a.os-routing__head-link:hover{color:var(--accent-text);background:var(--surface-3)}
+.os-routing th.os-routing__node-start,.os-routing td.os-routing__node-start{border-left:4px solid var(--border-strong)}
 .os-routing__name{display:flex;align-items:center;gap:var(--space-2);font-weight:500}
 a.os-routing__name{color:var(--text-primary);text-decoration:none}
 a.os-routing__name:hover{color:var(--accent-text)}

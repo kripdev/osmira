@@ -35,7 +35,7 @@
   <section class="os-panel"><div class="os-panel__body">No node yet: start an Osmira agent on a machine, it appears here by itself.</div></section>
 {% endif %}
 {% for g in groups %}
-<section class="os-node{% if not g.online %} os-node--offline{% endif %}" aria-label="Node {{ g.label }}">
+<section id="node-{{ g.id }}" class="os-node{% if not g.online %} os-node--offline{% endif %}" aria-label="Node {{ g.label }}">
   <div class="os-node__head">
     <div class="os-node__id">
       <span class="os-dot{% if g.online %} os-dot--success{% endif %}" aria-hidden="true"></span>

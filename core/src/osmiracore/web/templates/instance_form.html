@@ -2,7 +2,8 @@
 {% import "_ui.html" as ui %}
 {% block title %}{{ "New instance" if is_new else form.label or form.id }}{% endblock %}
 {% block content %}
-<ol class="os-crumbs"><li><a href="/nodes">Nodes</a></li><li>Instances</li></ol>
+{% if next_query %}<a class="os-btn os-btn--ghost os-btn--sm" href="{{ back[0] }}">← {{ back[1] }}</a>
+{% else %}<ol class="os-crumbs"><li><a href="/nodes">Nodes</a></li><li>Instances</li></ol>{% endif %}
 <header class="os-page-header">
   <div><h1 class="os-page-header__title">{{ "New instance" if is_new else form.label or form.id }}</h1></div>
 </header>
@@ -65,7 +66,7 @@
 
   <div class="os-form__actions">
     <button type="submit" class="os-btn os-btn--primary">{{ "Create" if is_new else "Save" }}</button>
-    <a class="os-btn os-btn--secondary" href="/nodes">Cancel</a>
+    <a class="os-btn os-btn--secondary" href="{{ back[0] }}">Cancel</a>
   </div>
 </form>
 

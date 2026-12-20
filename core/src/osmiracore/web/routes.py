@@ -1,11 +1,13 @@
 """Routing page (the matrix, ADR 0009). Thin layer over services, like the REST API."""
 
+from dataclasses import dataclass, field
 from typing import Annotated
 
 from fastapi import APIRouter, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from osmiracore.api.deps import BusDep, SessionDep, SettingsDep
+from osmiracore.schemas import Matrix, MatrixDestination
 from osmiracore.services import selection, tally
 from osmiracore.services import status as heartbeat
 from osmiracore.services.errors import ConflictError, NotFoundError
@@ -71,11 +73,12 @@ def matrix_select(
     return _grid(request, session, settings)
 
 
-def _matrix(session: SessionDep, settings: SettingsDep) -> object:
+def _matrix(session: SessionDep, settings: SettingsDep) -> Matrix:
     online = heartbeat.online_instance_ids(session, settings.online_timeout_s)
     outputs = heartbeat.output_states(session, settings.online_timeout_s)
     decoded = heartbeat.decoded_sources(session, settings.online_timeout_s)
-    return selection.build_matrix(session, online, outputs, decoded)
+    online_nodes = heartbeat.online_node_ids(session, settings.online_timeout_s)
+    return selection.build_matrix(session, online, outputs, decoded, online_nodes)
 
 
 def _grid(
@@ -89,4 +92,41 @@ def _grid(
 def _grid_context(session: SessionDep, settings: SettingsDep) -> dict[str, object]:
     """The matrix and the tally of every source (badges in the row and column heads)."""
     tallies = {s.source_id: s.tally for s in tally.list_states(session)}
-    return {"matrix": _matrix(session, settings), "tallies": tallies}
+    matrix = _matrix(session, settings)
+    return {"matrix": matrix, "tallies": tallies, "header": header_groups(matrix)}
+
+
+@dataclass
+class HeadInstance:
+    """An instance in the grid head: its first destination and its columns."""
+
+    dest: MatrixDestination
+    span: int = 0
+
+
+@dataclass
+class HeadNode:
+    """A node in the grid head, over the columns of its instances."""
+
+    node_id: str | None
+    label: str
+    online: bool
+    span: int = 0
+    instances: list[HeadInstance] = field(default_factory=list)
+
+
+def header_groups(matrix: Matrix) -> list[HeadNode]:
+    """The two upper rows of the grid head: one group per node, each with its
+    instances. The destinations come grouped by node then instance
+    (selection.build_matrix)."""
+    groups: list[HeadNode] = []
+    for dest in matrix.destinations:
+        if not groups or groups[-1].node_id != dest.node_id:
+            label = dest.node_label or dest.node_id or ""
+            groups.append(HeadNode(dest.node_id, label, dest.node_online))
+        group = groups[-1]
+        group.span += 1
+        if not group.instances or group.instances[-1].dest.instance_id != dest.instance_id:
+            group.instances.append(HeadInstance(dest))
+        group.instances[-1].span += 1
+    return groups
