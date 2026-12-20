@@ -3,7 +3,7 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from osmiracore.models import Instance, Right, Selection, Source
+from osmiracore.models import Instance, Node, Right, Selection, Source
 from osmiracore.schemas import (
     CellState,
     Matrix,
@@ -84,20 +84,37 @@ def build_matrix(
     online: set[str] | None = None,
     outputs: dict[tuple[str, int], PlayerOutput] | None = None,
     decoded: dict[str, dict[str, str | None]] | None = None,
+    online_nodes: set[str] | None = None,
 ) -> Matrix:
     """`online`: ids of the instances currently online; `outputs`: what they
     report for each output (see services.status.output_states); `decoded`:
     per online instance, the sources it decodes and their state
-    (services.status.decoded_sources)."""
+    (services.status.decoded_sources); `online_nodes`: ids of the nodes
+    currently online.
+
+    Destinations are grouped by node: online nodes first, then by node label;
+    in a node, by instance label."""
     sources = [
         MatrixSource(source_id=c.id, label=c.label, enabled=c.enabled)
         for c in session.scalars(select(Source).order_by(func.lower(Source.label)))
     ]
     destinations: list[MatrixDestination] = []
-    # Rows in the order people read them: by instance name, then id.
-    for instance in sorted(
-        instances.list_instances(session, receiving_only=True), key=lambda s: (s.label, s.id)
-    ):
+    node_by_id = {n.id: n for n in session.scalars(select(Node))}
+    up = online_nodes or set()
+
+    def order(instance: Instance) -> tuple[bool, str, str, str, str]:
+        node = node_by_id.get(instance.node_id or "")
+        node_label = node.label if node else ""
+        return (
+            instance.node_id not in up,
+            node_label.lower(),
+            instance.node_id or "",
+            instance.label.lower(),
+            instance.id,
+        )
+
+    for instance in sorted(instances.list_instances(session, receiving_only=True), key=order):
+        node = node_by_id.get(instance.node_id or "")
         allowed = list(
             session.scalars(
                 select(Right.source_id)
@@ -124,6 +141,9 @@ def build_matrix(
                 MatrixDestination(
                     instance_id=instance.id,
                     instance_label=instance.label,
+                    node_id=instance.node_id,
+                    node_label=node.label if node else None,
+                    node_online=instance.node_id in up,
                     output=selection.output,
                     selected=selection.source_id,
                     allowed=allowed,

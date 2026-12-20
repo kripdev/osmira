@@ -22,4 +22,5 @@ def get_matrix(session: SessionDep, settings: SettingsDep) -> Matrix:
     online = heartbeat.online_instance_ids(session, settings.online_timeout_s)
     outputs = heartbeat.output_states(session, settings.online_timeout_s)
     decoded = heartbeat.decoded_sources(session, settings.online_timeout_s)
-    return selection.build_matrix(session, online, outputs, decoded)
+    online_nodes = heartbeat.online_node_ids(session, settings.online_timeout_s)
+    return selection.build_matrix(session, online, outputs, decoded, online_nodes)

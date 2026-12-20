@@ -35,12 +35,32 @@
     <table class="os-routing">
       <thead>
         <tr>
-          <th class="os-routing__corner">Source \ Output</th>
+          <th class="os-routing__corner" rowspan="3">Source \ Output</th>
+          {% for node in header %}
+            <th class="os-routing__node{% if not loop.first %} os-routing__node-start{% endif %}" colspan="{{ node.span }}">
+              {%- if node.node_id %}
+              <a class="os-routing__head-link" href="/nodes#node-{{ node.node_id }}" title="{{ node.node_id }}"><span class="os-dot{% if node.online %} os-dot--success{% endif %}"
+                    title="{{ 'online' if node.online else 'offline' }}"></span>{{ node.label }}</a>
+              {%- endif -%}
+            </th>
+          {% endfor %}
+        </tr>
+        <tr>
+          {% for node in header %}
+            {% set first_node = loop.first %}
+            {% for item in node.instances %}
+              {% set dest = item.dest %}
+              <th class="os-routing__instance{% if loop.first and not first_node %} os-routing__node-start{% endif %}" colspan="{{ item.span }}">
+                <a class="os-routing__head-link" href="/instances/{{ dest.instance_id }}?next=/routing" title="{{ dest.instance_id }}"><span class="os-dot{% if dest.online %} os-dot--success{% endif %}"
+                      title="{{ 'online' if dest.online else 'offline' }}"></span>{{ dest.instance_label or dest.instance_id }}</a>
+              </th>
+            {% endfor %}
+          {% endfor %}
+        </tr>
+        <tr>
           {% for dest in matrix.destinations %}
-            <th>
+            <th{% if not loop.first and loop.previtem.node_id != dest.node_id %} class="os-routing__node-start"{% endif %}>
               <div class="os-routing__head">
-                <span class="os-routing__id" title="{{ dest.instance_id }}"><span class="os-dot{% if dest.online %} os-dot--success{% endif %}"
-                      title="{{ 'online' if dest.online else 'offline' }}"></span>{{ dest.instance_label or dest.instance_id }}</span>
                 <span class="os-routing__meta">Out {{ dest.output }}</span>
                 {% if dest.online and dest.connected is false %}
                   <span class="os-routing__meta os-routing__meta--warning" title="{{ dest.reason or 'no screen' }}; the choice is kept">No screen</span>
@@ -61,8 +81,9 @@
           </th>
           {% for dest in matrix.destinations %}
             {% set state = dest.cells.get(source.source_id, "forbidden") %}
+            {% set node_start = not loop.first and loop.previtem.node_id != dest.node_id %}
             {% set what = source.label ~ " → " ~ dest.instance_id ~ " out " ~ dest.output ~ ": " ~ STATE_TEXT[state] %}
-            <td>
+            <td{% if node_start %} class="os-routing__node-start"{% endif %}>
               {% if state not in ("forbidden", "disabled") %}
                 <button class="os-route os-route--{{ state }}" title="{{ what }}" aria-label="{{ what }}"
                         hx-post="/routing/select" hx-target="#grid" hx-swap="outerHTML"

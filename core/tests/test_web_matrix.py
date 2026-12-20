@@ -158,8 +158,12 @@ def test_sources_are_rows_and_instance_outputs_are_columns(setup):
     header = page[page.index("<thead>") : page.index("</thead>")]
     body = page[page.index("<tbody>") : page.index("</tbody>")]
 
-    # Columns: one per instance output, headed by the instance label (id on hover).
-    assert header.count('title="panelTest">') == 2 and header.count("Cadreur 1</span>") == 2
+    # Columns: one per instance output. Head: the node over its instances,
+    # each instance over its outputs (id on hover).
+    assert '<th class="os-routing__node" colspan="2">' in header
+    assert '<th class="os-routing__instance" colspan="2">' in header
+    assert 'href="/nodes#node-panelTest" title="panelTest">' in header
+    assert 'href="/instances/panelTest?next=/routing" title="panelTest">' in header
     assert "Out 1" in header and "Out 2" in header
     # Rows: one per source.
     assert body.count('<th scope="row">') == 3
@@ -189,3 +193,42 @@ def test_grid_shows_the_tally_of_each_source(setup):
 
     assert "os-dot--program" in cam1 and "os-dot--preview" in cam2 and "os-dot" not in cam3
     assert "ON AIR" not in grid and "PVW" not in grid  # dots only, no text
+
+
+def test_columns_are_grouped_by_node(setup):
+    setup.post("/api/nodes", json={"id": "n-b", "label": "Bench", "outputs": 1})
+    setup.post("/api/instances", json={"id": "b1", "label": "B1", "node_id": "n-b"})
+
+    grid = setup.get("/routing/grid").text
+    header = grid[grid.index("<thead>") : grid.index("</thead>")]
+    body = grid[grid.index("<tbody>") : grid.index("</tbody>")]
+
+    # Bench (offline, "B" < "C") first, then Cadreur 1: a stronger border
+    # where the second node starts, in the head and in every row.
+    assert header.index("Bench") < header.index("Cadreur 1")
+    assert 'class="os-routing__node os-routing__node-start" colspan="2"' in header
+    assert body.count('class="os-routing__node-start"') == 3  # one per source row
+
+
+def test_instance_form_goes_back_to_routing(setup):
+    page = setup.get("/instances/panelTest?next=/routing").text
+    assert 'href="/routing">← Routing</a>' in page
+    assert '<a class="os-btn os-btn--secondary" href="/routing">Cancel</a>' in page
+
+    form = {
+        "label": "Cadreur 1",
+        "node_id": "panelTest",
+        "module": "osmiracam",
+        "outputs": "2",
+        "enabled": "on",
+        "gamepad_output": "1",
+    }
+    response = setup.post("/instances/panelTest?next=/routing", data=form, follow_redirects=False)
+    assert response.headers["location"] == "/routing"
+
+    response = setup.post("/instances/panelTest", data=form, follow_redirects=False)
+    assert response.headers["location"] == "/nodes"
+
+
+def test_node_cards_carry_an_anchor(setup):
+    assert 'id="node-panelTest"' in setup.get("/nodes").text

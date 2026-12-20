@@ -54,6 +54,7 @@ def _done(url: str) -> RedirectResponse:
 # `?next=/routing`: page to go back to after a form (web.templating.BACK_PAGES).
 NextDep = Annotated[str | None, Query(alias="next")]
 SOURCES_PAGE = ("/sources", "Sources")
+NODES_PAGE = ("/nodes", "Nodes")
 
 
 # --- sources ------------------------------------------------------------------
@@ -470,7 +471,11 @@ def instance_create(
 
 @router.get("/instances/{instance_id}")
 def instance_edit(
-    request: Request, session: SessionDep, codec_of: CodecsDep, instance_id: str
+    request: Request,
+    session: SessionDep,
+    codec_of: CodecsDep,
+    instance_id: str,
+    next_url: NextDep = None,
 ) -> Response:
     instance = instances.get_instance(session, instance_id)
     if instance.module == mediamtx.MODULE:
@@ -484,6 +489,7 @@ def instance_edit(
         InstanceForm.from_instance(instance, control),
         is_new=False,
         codec_of=codec_of,
+        next_url=next_url,
     )
 
 
@@ -495,6 +501,7 @@ def instance_update(
     codec_of: CodecsDep,
     instance_id: str,
     form: Annotated[InstanceForm, Form()],
+    next_url: NextDep = None,
 ) -> Response:
     form.id = instance_id
     try:
@@ -503,10 +510,16 @@ def instance_update(
     except FormErrors as exc:
         session.rollback()
         return _instance_form(
-            request, session, form, is_new=False, codec_of=codec_of, errors=_messages(exc)
+            request,
+            session,
+            form,
+            is_new=False,
+            codec_of=codec_of,
+            errors=_messages(exc),
+            next_url=next_url,
         )
     bus.sync(session)
-    return _done("/nodes")
+    return _done(back_to(next_url, NODES_PAGE)[0])
 
 
 @router.post("/instances/{instance_id}/delete")
@@ -524,6 +537,7 @@ def _instance_form(
     is_new: bool,
     codec_of: CodecOf | None = None,
     errors: list[str] | None = None,
+    next_url: str | None = None,
 ) -> HTMLResponse:
     sources_section: dict[str, object] = {}
     if not is_new and codec_of is not None:
@@ -542,6 +556,8 @@ def _instance_form(
             # MediaMTX servers have their own page (/media-servers).
             "modules": [*instances.RECEIVING_MODULES, osmirabars.MODULE],
             "profiles": input_profiles.list_profiles(session),
+            "back": back_to(next_url, NODES_PAGE),
+            "next_query": next_query(next_url),
             **sources_section,
         },
         status_code=422 if errors else 200,

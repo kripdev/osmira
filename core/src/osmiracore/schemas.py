@@ -611,6 +611,10 @@ CellState = Literal["shown", "pending", "ready", "no_signal", "idle", "forbidden
 class MatrixDestination(StrictModel):
     instance_id: str
     instance_label: str
+    # The node that runs the instance (columns are grouped by node).
+    node_id: str | None = None
+    node_label: str | None = None
+    node_online: bool = False
     output: int
     selected: str | None
     # Sources this output may show (instance has the "view" right on them).

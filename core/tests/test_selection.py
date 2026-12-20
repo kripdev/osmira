@@ -121,6 +121,9 @@ def test_matrix(setup):
         {
             "instance_id": "panelTest",
             "instance_label": "Cadreur 1",
+            "node_id": "panelTest",
+            "node_label": "Cadreur 1",
+            "node_online": False,
             "output": 1,
             "selected": None,
             "allowed": ["cam1", "cam2", "cam3"],
@@ -131,6 +134,9 @@ def test_matrix(setup):
         {
             "instance_id": "panelTest",
             "instance_label": "Cadreur 1",
+            "node_id": "panelTest",
+            "node_label": "Cadreur 1",
+            "node_online": False,
             "output": 2,
             "selected": "cam3",
             "allowed": ["cam1", "cam2", "cam3"],
@@ -142,6 +148,9 @@ def test_matrix(setup):
         {
             "instance_id": "other",
             "instance_label": "Cadreur 2",
+            "node_id": "other",
+            "node_label": "Cadreur 2",
+            "node_online": False,
             "output": 1,
             "selected": None,
             "allowed": [],
@@ -150,6 +159,28 @@ def test_matrix(setup):
             "cells": {f"cam{n}": "forbidden" for n in range(1, 6)},
         },
     ]
+
+
+def order(client) -> list[tuple[str, int]]:
+    return [
+        (d["instance_id"], d["output"]) for d in client.get("/api/matrix").json()["destinations"]
+    ]
+
+
+def test_matrix_groups_columns_by_node_online_first(setup):
+    """Columns by node: online nodes first, then by node label; in a node, by
+    instance label."""
+    setup.post("/api/nodes", json={"id": "n-a", "label": "Alpha", "outputs": 2})
+    setup.post("/api/instances", json={"id": "zed", "label": "Zed", "node_id": "n-a"})
+    setup.post("/api/instances", json={"id": "abe", "label": "abe", "node_id": "n-a"})
+
+    # All offline: by node label (Alpha before Cadreur 1), then instance label.
+    assert order(setup) == [("abe", 1), ("zed", 1), ("panelTest", 1), ("panelTest", 2)]
+
+    report(setup, None, {})  # panelTest's node is online now
+    assert order(setup) == [("panelTest", 1), ("panelTest", 2), ("abe", 1), ("zed", 1)]
+    first = setup.get("/api/matrix").json()["destinations"][0]
+    assert first["node_online"] is True and first["node_label"] == "Cadreur 1"
 
 
 # --- colours of the matrix (cell states) --------------------------------------------
