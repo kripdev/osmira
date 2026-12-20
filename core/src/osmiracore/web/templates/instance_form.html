@@ -40,7 +40,7 @@
         {{ ui.readonly_field("module", "Module", form.module, mono=true) }}
       {% endif %}
       <div class="os-field if-osmiracam">
-        <div class="os-field__labelrow"><label for="outputs">Video outputs</label>{{ ui.help_button("outputs", "Video outputs", "Columns of this instance in the Routing grid; taken from the node's outputs.") }}</div>
+        <div class="os-field__labelrow"><label for="outputs">Physical video outputs</label>{{ ui.help_button("outputs", "Physical video outputs", "Columns of this instance in the Routing grid; taken from the node's outputs.") }}</div>
         <input id="outputs" name="outputs" value="{{ form.outputs }}" type="number" min="1">
       </div>
       <label class="os-check os-field--wide"><input type="checkbox" name="enabled" value="true" {% if form.enabled %}checked{% endif %}>
