@@ -157,8 +157,12 @@ Une PR par étape, système fonctionnel et CI verte après chacune.
   intégré plutôt que déclaratif, car l'API veut un mot de direction
   (`left`/`right`/`stop`) et une vitesse séparée, que le format déclaratif
   ne sait pas produire ; latence mesurée en direct
-  (`mesures/2026-12-09-canon-cr-n300.md`). À faire : H.265, SRT, chemin
-  MediaMTX → Pi, enregistrement de preset.
+  (`mesures/2026-12-09-canon-cr-n300.md`). Réglages du flux (API de
+  réglages, SRT au firmware 1.8.0, un seul lecteur SRT, audio coupé =
+  ~200 ms tête → image, sortie 1080i) : `mesures/2026-12-19-canon-cr-n300-video.md`
+  (#149). À faire : chemin MediaMTX → Pi, enregistrement de preset.
+- [ ] Remesurer l'UE150 et la FR7 avec l'audio du flux coupé (sur la
+  CR-N300, l'audio retardait l'image de ~135 ms en SRT).
 - [x] Pilotes connus par release (ADR 0024) : paquet commun `osmira-drivers`
   lu par le Core et les modules, le Core connaît les pilotes sans agent ;
   pilotes déclaratifs retirés (aucune vraie marque n'a pu s'en servir).
@@ -244,11 +248,40 @@ Une PR par étape, système fonctionnel et CI verte après chacune.
   du cycle de la manette) ; dans Routing, le nom d'une source ouvre son
   formulaire. Essai au banc : `mesures/2026-12-14-disabled-sources-bench.md`
   (player corrigé : #130, #132 ; Routing : #131).
-- [ ] Sources (demandé le 2026-12-14) :
-  - dupliquer une source depuis la liste ;
-  - colonne UMD dans la page Sources.
+- [x] Sources (demandé le 2026-12-14) : colonne UMD dans la page Sources
+  (#142), dupliquer une source depuis la liste (#143).
+- [x] Audit du 2026-12-14 : doc et ADR 0032 (#137), ancien code retiré et
+  Python 3.13 (#138), API du player sur `127.0.0.1` par défaut
+  (`http_bind`, #139), test commun des profils d'entrée Core / OsmiraCam
+  (#141), mesures dans une base à part `osmiracore-measures.db` (ADR 0033,
+  #144).
+- [ ] Système de design, fin de la migration (audit D3) : tokens de
+  couleur des courbes, pages Links, Link detail et Node metrics, puis
+  suppression de `style.css`.
+- [x] Moteur pour un bureau Linux `osmiracam-window` (ADR 0034, #147,
+  #148, #150, #151) : une fenêtre mpv par sortie, calques, fermeture =
+  arrêt de l'agent, installation sans root (`agent/linux/install-user.sh`,
+  job CI `linux-user`).
+- [ ] Moteur bureau : note de banc (manette sur une caméra pilotable,
+  latence glass-to-glass).
+- [x] Interface du Core (retours du 2026-12-20) : « Physical video
+  outputs » (#152), Routing groupé par node, en-tête d'instance vers son
+  formulaire (#153), latence SRT et codec dans les cellules décodées
+  (#154), latence SRT minimale par instance OsmiraCam (#155), latence
+  demandée en pâle quand aucune n'est négociée (#156).
+- [ ] À vérifier sur panelTest : latence négociée dans les cellules
+  Routing, minimum de 200 ms sur une instance.
+- [ ] Routing : replier, masquer ou filtrer les nodes (plus tard).
+- [x] Licence GPL-3.0-or-later (#146) et README en anglais (#145).
 
 ## Questions ouvertes
+- Mires via MediaMTX vers un lecteur distant à ~92 % du temps réel
+  (MediaMTX saute ~1,6 s toutes les ~19,5 s ; lecteur local sur le PC à
+  50 i/s, envoi direct à 50 i/s ; caméras via le même MediaMTX à 49,8 i/s) :
+  propre aux flux faits par FFmpeg, cause non trouvée (2026-12-16). Le
+  player lit aussi les listeners directs à ~42,7 i/s, à creuser. Note dans
+  `mesures/` une fois la cause comprise.
+
 - Origine des pertes SRT MediaMTX → Pi : trouvée le 2026-11-28, c'était le
   tunnel NetBird fait par le Pi (7–8,5 %) ; ~0,3 % avec le VPN sur le routeur
   du site (`mesures/2026-11-28-vpn-routeur.md`). Reste à confirmer en
