@@ -161,8 +161,13 @@ Une PR par étape, système fonctionnel et CI verte après chacune.
   réglages, SRT au firmware 1.8.0, un seul lecteur SRT, audio coupé =
   ~200 ms tête → image, sortie 1080i) : `mesures/2026-12-19-canon-cr-n300-video.md`
   (#149). À faire : chemin MediaMTX → Pi, enregistrement de preset.
-- [ ] Remesurer l'UE150 et la FR7 avec l'audio du flux coupé (sur la
-  CR-N300, l'audio retardait l'image de ~135 ms en SRT).
+- [x] UE150 remesurée avec l'audio du flux coupé : aucun gain en SRT
+  (piste silencieuse toujours envoyée), ~45 ms en RTSP ; RTSP H.265 1080p50
+  sans audio lu en direct : ~210 ms contre ~295-315 ms en SRT
+  (`mesures/2027-01-01-ue150-audio-rtsp-latency.md`).
+- [ ] UE150 en RTSP sans audio à travers MediaMTX, comparée au SRT dans la
+  même session, et stabilité du RTSP (pertes de paquets).
+- [ ] Remesurer la FR7 avec l'audio du flux coupé.
 - [x] Pilotes connus par release (ADR 0024) : paquet commun `osmira-drivers`
   lu par le Core et les modules, le Core connaît les pilotes sans agent ;
   pilotes déclaratifs retirés (aucune vraie marque n'a pu s'en servir).
