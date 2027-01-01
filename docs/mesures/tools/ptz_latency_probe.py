@@ -107,6 +107,9 @@ def main() -> None:
     th = threading.Thread(target=video, daemon=True)
     th.start()
     time.sleep(4)  # let the stream settle
+    if len(frames) < 50:
+        stop_video.set()
+        sys.exit(f"only {len(frames)} frames received, camera not moved")
     results = []
     try:
         for i in range(trials):

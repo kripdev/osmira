@@ -175,8 +175,15 @@ details in `docs/mesures/2026-11-29-ue150-streaming-settings.md`):
 A `GET` on `set_h265`, a change while streaming or a value outside the
 allowed list is silently ignored (`200` with the current settings). SRT at
 1920×1080, 50 fps: only 16 384, 20 480 or 24 576 kb/s; 1 024 to 14 336 kb/s
-at 25 fps and below. TSL 5.0 could
-light the camera's own tally lamp later.
+at 25 fps and below.
+
+RTSP H.265 (checked 2027-01-01, `docs/mesures/2027-01-01-ue150-audio-rtsp-latency.md`):
+mode `h265`, `rtsp://<camera>/MediaInput/h265/stream_1`, with its own
+encoder settings (`set_h265`, taken live in this mode). Stream audio:
+`POST /cgi-bin/set_audio` (`audio_transmit=0|1`, `audio_bitrate`), Admin;
+off, it removes the audio track in RTSP but leaves a silent one in SRT.
+
+TSL 5.0 could light the camera's own tally lamp later.
 
 ## 8. Measured on the test bench (2026-11-28)
 
@@ -223,7 +230,9 @@ picture follows the head ~400 ms later over SRT/H.265 (~200 ms on the
 camera's MJPEG): most of the delay is inside the camera.
 Bitrate (16–24 Mb/s) makes no difference; 25 fps adds ~200 ms; SRT H.264
 is ~50 ms slower than H.265: keep SRT H.265 1080p50
-(`docs/mesures/2026-11-29-ue150-streaming-settings.md`).
+(`docs/mesures/2026-11-29-ue150-streaming-settings.md`). Since 2027-01-01,
+RTSP H.265 1080p50 without audio is the fastest read directly (~210 ms
+against ~295–315 ms in SRT), not measured through MediaMTX yet.
 
 ## 9. Open points
 

@@ -125,6 +125,9 @@ rate and bitrate of the new codec before measuring.
 
 - Correlation < 0.9: something else moves in the shot, or the scene has no
   texture. Rerun; if it persists, point the camera at a textured scene.
+- `only N frames received, camera not moved`: no stream; wait and run again
+  (the UE150 SRT listener sometimes refuses a new reader just after another
+  one left).
 - `frames 0` or an `IndexError` in xcorr: the series ran while the stream
   was down (MediaMTX still says `ready` for a moment after the camera
   stops). Wait for a new `readyTime`.
